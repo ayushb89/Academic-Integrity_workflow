@@ -1,0 +1,46 @@
+{
+  "executionPlatform": "Camunda Cloud",
+  "executionPlatformVersion": "8.8.0",
+  "exporter": {
+    "name": "Camunda Modeler",
+    "version": "5.49.0"
+  },
+  "schemaVersion": 16,
+  "id": "appeal-review-form",
+  "type": "default",
+  "components": [
+    {
+      "type": "text",
+      "id": "C_18",
+      "text": "### Independent appeal review\nOutcome under appeal: {{finalOutcome}}\n\nStudent's reason: {{appealReason}}"
+    },
+    {
+      "type": "radio",
+      "id": "C_19",
+      "label": "Appeal decision",
+      "key": "appealDecision",
+      "values": [
+        {
+          "label": "Uphold the original outcome",
+          "value": "UPHOLD"
+        },
+        {
+          "label": "Overturn the outcome",
+          "value": "OVERTURN"
+        }
+      ],
+      "validate": {
+        "required": true
+      }
+    },
+    {
+      "type": "textarea",
+      "id": "C_20",
+      "label": "Note",
+      "key": "appealNote",
+      "validate": {
+        "required": true
+      }
+    }
+  ]
+}

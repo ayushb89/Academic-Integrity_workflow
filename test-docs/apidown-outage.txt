@@ -1,0 +1,1 @@
+apidown This document simulates an outage of the analysis service so that the error boundary event and the manual verification task can be demonstrated during the presentation to the faculty panel today.

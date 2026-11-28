@@ -1,0 +1,37 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<bpmn:definitions xmlns:bpmn="http://www.omg.org/spec/BPMN/20100524/MODEL" xmlns:bpmndi="http://www.omg.org/spec/BPMN/20100524/DI"
+                  xmlns:dc="http://www.omg.org/spec/DD/20100524/DC" xmlns:di="http://www.omg.org/spec/DD/20100524/DI"
+                  xmlns:zeebe="http://camunda.org/schema/zeebe/1.0" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+                  xmlns:modeler="http://camunda.org/schema/modeler/1.0" id="Definitions_NotificationChild" targetNamespace="http://bpmn.io/schema/bpmn"
+                  exporter="Camunda Modeler" exporterVersion="5.49.0" modeler:executionPlatform="Camunda Cloud" modeler:executionPlatformVersion="8.8.0">
+  <bpmn:process id="notification_child" name="Notification Child Process" isExecutable="true">
+    <bpmn:startEvent id="N_Start" name="Notification requested">
+      <bpmn:outgoing>NF_0</bpmn:outgoing>
+    </bpmn:startEvent>
+    <bpmn:serviceTask id="N_Prepare" name="Prepare Message">
+      <bpmn:extensionElements><zeebe:taskDefinition type="desk-prepare-notification" retries="3" /></bpmn:extensionElements>
+      <bpmn:incoming>NF_0</bpmn:incoming>
+      <bpmn:outgoing>NF_1</bpmn:outgoing>
+    </bpmn:serviceTask>
+    <bpmn:serviceTask id="N_Send" name="Send Notification">
+      <bpmn:extensionElements><zeebe:taskDefinition type="desk-send-notification" retries="3" /></bpmn:extensionElements>
+      <bpmn:incoming>NF_1</bpmn:incoming>
+      <bpmn:outgoing>NF_2</bpmn:outgoing>
+    </bpmn:serviceTask>
+    <bpmn:endEvent id="N_End" name="Notification sent">
+      <bpmn:incoming>NF_2</bpmn:incoming>
+    </bpmn:endEvent>
+    <bpmn:sequenceFlow id="NF_0" sourceRef="N_Start" targetRef="N_Prepare" />
+    <bpmn:sequenceFlow id="NF_1" sourceRef="N_Prepare" targetRef="N_Send" />
+    <bpmn:sequenceFlow id="NF_2" sourceRef="N_Send" targetRef="N_End" />
+  </bpmn:process>
+  <bpmndi:BPMNDiagram id="Diagram_Notification"><bpmndi:BPMNPlane id="Plane_Notification" bpmnElement="notification_child">
+      <bpmndi:BPMNShape id="N_Start_di" bpmnElement="N_Start"><dc:Bounds x="162" y="182" width="36" height="36" /><bpmndi:BPMNLabel><dc:Bounds x="132" y="222" width="96" height="27" /></bpmndi:BPMNLabel></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="N_Prepare_di" bpmnElement="N_Prepare"><dc:Bounds x="250" y="160" width="100" height="80" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="N_Send_di" bpmnElement="N_Send"><dc:Bounds x="390" y="160" width="100" height="80" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="N_End_di" bpmnElement="N_End"><dc:Bounds x="552" y="182" width="36" height="36" /><bpmndi:BPMNLabel><dc:Bounds x="522" y="222" width="96" height="27" /></bpmndi:BPMNLabel></bpmndi:BPMNShape>
+      <bpmndi:BPMNEdge id="NF_0_di" bpmnElement="NF_0"><di:waypoint x="198" y="200" /><di:waypoint x="250" y="200" /></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="NF_1_di" bpmnElement="NF_1"><di:waypoint x="350" y="200" /><di:waypoint x="390" y="200" /></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="NF_2_di" bpmnElement="NF_2"><di:waypoint x="490" y="200" /><di:waypoint x="552" y="200" /></bpmndi:BPMNEdge>
+  </bpmndi:BPMNPlane></bpmndi:BPMNDiagram>
+</bpmn:definitions>

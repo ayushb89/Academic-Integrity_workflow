@@ -1,0 +1,93 @@
+@import "@fontsource/be-vietnam-pro/400.css";
+@import "@fontsource/be-vietnam-pro/500.css";
+@import "@fontsource/be-vietnam-pro/600.css";
+@import "@fontsource/be-vietnam-pro/700.css";
+@import "@fontsource-variable/source-serif-4/index.css";
+@import "tailwindcss";
+
+/* Integrity Desk tokens: light, airy, one calm blue (TierraTrace-style system). */
+@theme {
+  --color-brand: #3B5BFF;      /* Namo-style electric blue (4.9:1 on white) */
+  --color-brand-deep: #2A45E0; /* hover */
+  --color-brand-soft: #EEF1FF; /* tinted chips, selected rows */
+  --color-ink: #0B1220;
+  --color-paper: #FFFFFF;
+  --color-desk: #F7F9FC;
+  --color-muted: #5B6475;      /* 6.1:1 on white */
+  --color-rule: #E6E8EC;
+  --color-edge: #8A93A3;
+  --color-mark: #FDE68A;       /* highlighter: copied */
+  --color-rew: #BFDBFE;        /* highlighter: reworded */
+  --color-citron: #3B5BFF;     /* accent (kept name for older classes) */
+  --color-gold: #2563EB;
+  --color-pen: #DC2626;
+  --color-ok: #15803D;
+  --color-warn: #B45309;
+  --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+  --font-ui: "Be Vietnam Pro", system-ui, sans-serif;
+  --font-display: "Be Vietnam Pro", system-ui, sans-serif;
+  --font-serif: "Source Serif 4 Variable", Georgia, serif;
+  --shadow-card: 0 1px 2px rgb(11 18 32 / 0.04), 0 8px 24px -12px rgb(11 18 32 / 0.10);
+}
+
+/* Soft blue wash behind heroes and the sign-in panel (no grids). */
+.wash { background: radial-gradient(60% 50% at 85% 0%, rgba(59,91,255,0.10), transparent 70%), radial-gradient(45% 40% at 0% 35%, rgba(59,91,255,0.06), transparent 70%), linear-gradient(180deg, #F5F8FF 0%, #FFFFFF 75%); }
+.glow { box-shadow: 0 10px 28px -10px rgba(59,91,255,0.55); }
+
+html { background: var(--color-desk); color: var(--color-ink); font-family: var(--font-ui); -webkit-font-smoothing: antialiased; }
+body { font-size: 16px; line-height: 1.55; }
+h1, h2, h3 { font-family: var(--font-display); letter-spacing: -0.025em; text-wrap: balance; font-weight: 700; }
+.card { background: var(--color-paper); border: 1px solid var(--color-rule); border-radius: 18px; box-shadow: var(--shadow-card); }
+@media (hover: hover) and (pointer: fine) { .card-hover { transition: box-shadow 200ms var(--ease-out), border-color 200ms var(--ease-out); } .card-hover:hover { border-color: #CBD5E1; box-shadow: 0 2px 4px rgb(15 23 42 / .05), 0 12px 28px -8px rgb(15 23 42 / .16); } }
+.gold-rule { display: none; }
+.dot::before { content: ''; width: 6px; height: 6px; border-radius: 9999px; background: currentColor; display: inline-block; margin-right: 6px; }
+p { text-wrap: pretty; }
+:focus-visible { outline: 3px solid #2563EB; outline-offset: 2px; border-radius: 6px; }
+.on-brand :focus-visible { outline-color: var(--color-citron); }
+button, [role="tab"], summary, label:has(input[type="radio"]), label:has(input[type="checkbox"]) { cursor: pointer; }
+.tnum { font-variant-numeric: tabular-nums; }
+
+/* Press feedback: quick scale-down on click, exact properties, strong ease-out */
+.press { transition: transform 160ms var(--ease-out), background-color 160ms var(--ease-out), border-color 160ms var(--ease-out), color 160ms var(--ease-out); }
+.press:active:not(:disabled) { transform: scale(0.97); }
+.lift { transition: border-color 160ms var(--ease-out), background-color 160ms var(--ease-out); }
+
+/* One orchestrated moment on the landing page: the hero report assembles once */
+@media (prefers-reduced-motion: no-preference) {
+  .rise { animation: rise 700ms var(--ease-out) both; }
+  .rise-2 { animation-delay: 120ms; } .rise-3 { animation-delay: 240ms; } .rise-4 { animation-delay: 360ms; }
+  @keyframes rise { from { opacity: 0; transform: translateY(14px); } to { opacity: 1; transform: none; } }
+  .sweep { background-size: 0% 100%; animation: sweep 900ms cubic-bezier(.2,.7,.2,1) 700ms forwards; }
+  .sweep-2 { animation-delay: 1000ms; } .sweep-3 { animation-delay: 1300ms; }
+  @keyframes sweep { to { background-size: 100% 100%; } }
+  .grow { transform-origin: left; animation: grow 900ms var(--ease-out) 900ms both; }
+  @keyframes grow { from { transform: scaleX(0); } to { transform: scaleX(1); } }
+}
+
+/* The marked script: the student's text as a paper with highlighter marks */
+.script { font-family: var(--font-serif); font-size: 1.0625rem; line-height: 1.85; max-width: 70ch; white-space: pre-wrap; }
+.mark-copied, .hl-copied { background-image: linear-gradient(transparent 14%, var(--color-mark) 14%, var(--color-mark) 88%, transparent 88%); background-repeat: no-repeat; background-size: 100% 100%; padding: 0 1px; }
+.mark-reworded, .hl-reworded { background-image: linear-gradient(transparent 14%, var(--color-rew) 14%, var(--color-rew) 88%, transparent 88%); background-repeat: no-repeat; background-size: 100% 100%; padding: 0 1px; }
+.mark-uncited, .hl-uncited { text-decoration: underline; text-decoration-color: var(--color-pen); text-decoration-thickness: 2px; text-underline-offset: 4px; }
+.mark-excluded, .hl-excluded { background: #E9E9EC; color: var(--color-muted); }
+mark { color: inherit; background-color: transparent; }
+.mark-active { outline: 2px solid var(--color-ink); outline-offset: 1px; border-radius: 2px; }
+
+/* Subtle dot grid behind the hero visual */
+.dots { background-image: radial-gradient(color-mix(in srgb, var(--color-brand) 18%, transparent) 1px, transparent 1px); background-size: 18px 18px; }
+
+/* Word-by-word headline reveal (blur + rise), staggered with --i */
+.words > span { display: inline-block; white-space: pre; }
+@media (prefers-reduced-motion: no-preference) {
+  .words > span { opacity: 0; filter: blur(8px); transform: translateY(0.35em); animation: word-in 650ms var(--ease-out) forwards; animation-delay: calc(var(--base, 300ms) + var(--i) * 110ms); }
+  @keyframes word-in { to { opacity: 1; filter: blur(0); transform: none; } }
+}
+/* Photo tiles: gentle zoom + lift on hover */
+@media (hover: hover) and (pointer: fine) {
+  .tile { transition: transform 300ms var(--ease-out), box-shadow 300ms var(--ease-out); }
+  .tile:hover { transform: translateY(-4px); box-shadow: 0 24px 50px -24px rgba(11,18,32,0.35); }
+  .tile img { transition: transform 700ms var(--ease-out); }
+  .tile:hover img { transform: scale(1.04); }
+  .card-hover:hover { transform: translateY(-2px); }
+  .card-hover { transition: box-shadow 200ms var(--ease-out), border-color 200ms var(--ease-out), transform 200ms var(--ease-out); }
+}

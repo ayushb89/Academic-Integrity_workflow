@@ -1,0 +1,56 @@
+# App + PostgreSQL + embedding service + Mailpit. Camunda itself runs in Camunda 8 SaaS (credentials from .env).
+# Optional services: if "embedder" or "mailpit" is down, the app still works (word matching only / portal inbox only).
+services:
+  db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_DB: integrity
+      POSTGRES_USER: integrity
+      POSTGRES_PASSWORD: ${DB_PASSWORD}
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U integrity"]
+      interval: 5s
+      retries: 12
+
+  embedder:                      # sentence embeddings (MiniLM, ONNX) for meaning-based matching
+    build: ./embedder
+    image: integrity-embedder:1
+    ports:
+      - "8001:8000"              # also usable by a non-Docker run: EMBEDDING_URL=http://localhost:8001
+
+  mailpit:                       # test mail server: open http://localhost:8025 to read the e-mails
+    image: axllent/mailpit:latest
+    ports:
+      - "8025:8025"
+      - "1025:1025"
+
+  app:
+    build: .
+    ports:
+      - "8080:8080"
+    environment:
+      DB_URL: jdbc:postgresql://db:5432/integrity
+      DB_USER: integrity
+      DB_PASSWORD: ${DB_PASSWORD}
+      EMBEDDING_URL: http://embedder:8000
+      MAIL_HOST: mailpit
+      MAIL_PORT: "1025"
+      CAMUNDA_CLIENT_AUTH_CLIENTID: ${CAMUNDA_CLIENT_ID}
+      CAMUNDA_CLIENT_AUTH_CLIENTSECRET: ${CAMUNDA_CLIENT_SECRET}
+      CAMUNDA_CLIENT_CLOUD_CLUSTERID: ${CAMUNDA_CLUSTER_ID}
+      CAMUNDA_CLIENT_CLOUD_REGION: ${CAMUNDA_REGION}
+    volumes:
+      - appdata:/app/data          # stored submissions + student history
+    depends_on:
+      db:
+        condition: service_healthy
+      embedder:
+        condition: service_started
+      mailpit:
+        condition: service_started
+
+volumes:
+  pgdata:
+  appdata:

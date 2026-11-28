@@ -1,0 +1,31 @@
+{
+  "executionPlatform": "Camunda Cloud",
+  "executionPlatformVersion": "8.8.0",
+  "exporter": { "name": "Camunda Modeler", "version": "5.20.0" },
+  "schemaVersion": 16,
+  "id": "faculty-review-form",
+  "type": "default",
+  "components": [
+    {
+      "label": "Student Name",
+      "type": "textfield",
+      "id": "Field_StudentName",
+      "key": "studentName",
+      "validate": { "required": true }
+    },
+    {
+      "label": "Similarity Score (%)",
+      "type": "number",
+      "id": "Field_SimilarityScore",
+      "key": "similarityScore",
+      "validate": { "required": true }
+    },
+    {
+      "label": "Decision Reason",
+      "type": "textarea",
+      "id": "Field_DecisionReason",
+      "key": "decisionReason",
+      "validate": { "required": true }
+    }
+  ]
+}

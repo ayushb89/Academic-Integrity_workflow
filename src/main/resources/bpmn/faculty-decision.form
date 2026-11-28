@@ -1,0 +1,94 @@
+{
+  "executionPlatform": "Camunda Cloud",
+  "executionPlatformVersion": "8.8.0",
+  "exporter": {
+    "name": "Camunda Modeler",
+    "version": "5.49.0"
+  },
+  "schemaVersion": 16,
+  "id": "faculty-decision-form",
+  "type": "default",
+  "components": [
+    {
+      "type": "text",
+      "id": "C_1",
+      "text": "### Faculty review\nScores are evidence for your judgement, not a verdict. Open the case in the portal to see the matched passages."
+    },
+    {
+      "type": "textfield",
+      "id": "C_2",
+      "label": "Student Name",
+      "key": "studentName",
+      "readonly": true
+    },
+    {
+      "type": "number",
+      "id": "C_3",
+      "label": "Similarity Score (%)",
+      "key": "similarityScore",
+      "readonly": true
+    },
+    {
+      "type": "number",
+      "id": "C_4",
+      "label": "Paraphrase Score (%)",
+      "key": "paraphraseScore",
+      "readonly": true
+    },
+    {
+      "type": "number",
+      "id": "C_5",
+      "label": "AI Heuristic Score (weak signal)",
+      "key": "aiHeuristicScore",
+      "readonly": true
+    },
+    {
+      "type": "textfield",
+      "id": "C_6",
+      "label": "Best matching source",
+      "key": "bestMatchSource",
+      "readonly": true
+    },
+    {
+      "type": "radio",
+      "id": "C_7",
+      "label": "Decision",
+      "key": "facultyDecision",
+      "values": [
+        {
+          "label": "Dismiss: no misconduct",
+          "value": "DISMISS"
+        },
+        {
+          "label": "Ask the student to clarify",
+          "value": "CLARIFY"
+        },
+        {
+          "label": "Escalate to the integrity officer",
+          "value": "ESCALATE"
+        }
+      ],
+      "validate": {
+        "required": true
+      }
+    },
+    {
+      "type": "textarea",
+      "id": "C_8",
+      "label": "Question for the student",
+      "key": "clarificationQuestion",
+      "conditional": {
+        "hide": "=facultyDecision != \"CLARIFY\""
+      }
+    },
+    {
+      "type": "textarea",
+      "id": "C_9",
+      "label": "Decision Reason",
+      "key": "decisionReason",
+      "validate": {
+        "required": true
+      }
+    }
+  ]
+}

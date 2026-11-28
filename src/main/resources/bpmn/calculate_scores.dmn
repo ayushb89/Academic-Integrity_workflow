@@ -1,0 +1,166 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<definitions xmlns="https://www.omg.org/spec/DMN/20191111/MODEL/"
+             xmlns:dmndi="https://www.omg.org/spec/DMN/20191111/DMNDI/"
+             xmlns:dc="http://www.omg.org/spec/DMN/20180521/DC/"
+             xmlns:di="http://www.omg.org/spec/DMN/20180521/DI/"
+             xmlns:modeler="http://camunda.org/schema/modeler/1.0"
+             id="Definitions_ScoreDMN"
+             name="Score Calculation"
+             namespace="http://camunda.org/schema/1.0/dmn"
+             exporter="Camunda Modeler" exporterVersion="5.49.0"
+             modeler:executionPlatform="Camunda Cloud"
+             modeler:executionPlatformVersion="8.8.0">
+
+  <!-- Input data: the measurements produced by the document parser (ScanEngine) -->
+  <inputData id="Input_Windows" name="Copied-word counts">
+    <variable id="Var_Windows" name="Copied-word counts" typeRef="number" />
+  </inputData>
+  <inputData id="Input_Reworded" name="Reworded-sentence counts">
+    <variable id="Var_Reworded" name="Reworded-sentence counts" typeRef="number" />
+  </inputData>
+  <inputData id="Input_Style" name="Writing-style measurements">
+    <variable id="Var_Style" name="Writing-style measurements" typeRef="number" />
+  </inputData>
+
+  <!-- 1. Similarity (%) = student's own words inside a matching 5-word window / student's own words -->
+  <decision id="similarity_score" name="Similarity Score (%)">
+    <informationRequirement id="IR_SimInput"><requiredInput href="#Input_Windows" /></informationRequirement>
+    <decisionTable id="DT_Similarity" hitPolicy="FIRST">
+      <input id="In_Sim_Eligible" label="Own words counted (eligibleTokens)">
+        <inputExpression id="IE_Sim_Eligible" typeRef="number"><text>eligibleTokens</text></inputExpression>
+      </input>
+      <input id="In_Sim_Matched" label="Own words in a matching window (matchedTokens)">
+        <inputExpression id="IE_Sim_Matched" typeRef="number"><text>matchedTokens</text></inputExpression>
+      </input>
+      <output id="Out_Sim" label="Similarity %" name="similarity" typeRef="number" />
+      <rule id="SIM1">
+        <description>Nothing to compare: no own words left after removing quotes and references</description>
+        <inputEntry id="SIM1a"><text>&lt;= 0</text></inputEntry>
+        <inputEntry id="SIM1b"><text>-</text></inputEntry>
+        <outputEntry id="SIM1x"><text>0</text></outputEntry>
+      </rule>
+      <rule id="SIM2">
+        <description>matched / eligible x 100, rounded</description>
+        <inputEntry id="SIM2a"><text>&gt; 0</text></inputEntry>
+        <inputEntry id="SIM2b"><text>-</text></inputEntry>
+        <outputEntry id="SIM2x"><text>round half up(matchedTokens / eligibleTokens * 100, 0)</text></outputEntry>
+      </rule>
+    </decisionTable>
+  </decision>
+
+  <!-- 2. Paraphrase (%) = own words in sentences that reword a source sentence / own words -->
+  <decision id="paraphrase_score" name="Paraphrase Score (%)">
+    <informationRequirement id="IR_ParaInput"><requiredInput href="#Input_Reworded" /></informationRequirement>
+    <decisionTable id="DT_Paraphrase" hitPolicy="FIRST">
+      <input id="In_Para_Eligible" label="Own words counted (eligibleTokens)">
+        <inputExpression id="IE_Para_Eligible" typeRef="number"><text>eligibleTokens</text></inputExpression>
+      </input>
+      <input id="In_Para_Tokens" label="Own words in reworded sentences (paraphraseTokens)">
+        <inputExpression id="IE_Para_Tokens" typeRef="number"><text>paraphraseTokens</text></inputExpression>
+      </input>
+      <output id="Out_Para" label="Paraphrase %" name="paraphrase" typeRef="number" />
+      <rule id="PAR1">
+        <description>Nothing to compare</description>
+        <inputEntry id="PAR1a"><text>&lt;= 0</text></inputEntry>
+        <inputEntry id="PAR1b"><text>-</text></inputEntry>
+        <outputEntry id="PAR1x"><text>0</text></outputEntry>
+      </rule>
+      <rule id="PAR2">
+        <description>reworded / eligible x 100, rounded (a sentence counts when TF-IDF cosine &gt;= 0.35)</description>
+        <inputEntry id="PAR2a"><text>&gt; 0</text></inputEntry>
+        <inputEntry id="PAR2b"><text>-</text></inputEntry>
+        <outputEntry id="PAR2x"><text>round half up(paraphraseTokens / eligibleTokens * 100, 0)</text></outputEntry>
+      </rule>
+    </decisionTable>
+  </decision>
+
+  <!-- 3. AI-writing heuristic, part 1: AI-typical phrases (15 points each, maximum 60). A weak signal, not proof. -->
+  <decision id="phrase_points" name="AI Phrase Points">
+    <informationRequirement id="IR_PhraseInput"><requiredInput href="#Input_Style" /></informationRequirement>
+    <decisionTable id="DT_PhrasePoints" hitPolicy="FIRST">
+      <input id="In_PhraseHits" label="AI-typical phrases found (phraseHits)">
+        <inputExpression id="IE_PhraseHits" typeRef="number"><text>phraseHits</text></inputExpression>
+      </input>
+      <output id="Out_PhrasePoints" label="Points" name="points" typeRef="number" />
+      <rule id="PP1"><inputEntry id="PP1a"><text>0</text></inputEntry><outputEntry id="PP1x"><text>0</text></outputEntry></rule>
+      <rule id="PP2"><inputEntry id="PP2a"><text>1</text></inputEntry><outputEntry id="PP2x"><text>15</text></outputEntry></rule>
+      <rule id="PP3"><inputEntry id="PP3a"><text>2</text></inputEntry><outputEntry id="PP3x"><text>30</text></outputEntry></rule>
+      <rule id="PP4"><inputEntry id="PP4a"><text>3</text></inputEntry><outputEntry id="PP4x"><text>45</text></outputEntry></rule>
+      <rule id="PP5"><inputEntry id="PP5a"><text>&gt;= 4</text></inputEntry><outputEntry id="PP5x"><text>60</text></outputEntry></rule>
+    </decisionTable>
+  </decision>
+
+  <!-- 4. AI-writing heuristic, part 2: suspiciously uniform sentence lengths (+25) -->
+  <decision id="uniformity_points" name="Uniform Sentence Points">
+    <informationRequirement id="IR_UniInput"><requiredInput href="#Input_Style" /></informationRequirement>
+    <decisionTable id="DT_Uniformity" hitPolicy="FIRST">
+      <input id="In_SentenceCount" label="Sentences (sentenceCount)">
+        <inputExpression id="IE_SentenceCount" typeRef="number"><text>sentenceCount</text></inputExpression>
+      </input>
+      <input id="In_AvgLength" label="Average sentence length in words (avgSentenceLength)">
+        <inputExpression id="IE_AvgLength" typeRef="number"><text>avgSentenceLength</text></inputExpression>
+      </input>
+      <input id="In_Variation" label="Length variation, std-dev / mean (lengthVariation)">
+        <inputExpression id="IE_Variation" typeRef="number"><text>lengthVariation</text></inputExpression>
+      </input>
+      <output id="Out_UniformityPoints" label="Points" name="points" typeRef="number" />
+      <rule id="UP1">
+        <description>At least 4 sentences and almost the same length each time</description>
+        <inputEntry id="UP1a"><text>&gt;= 4</text></inputEntry>
+        <inputEntry id="UP1b"><text>&gt; 0</text></inputEntry>
+        <inputEntry id="UP1c"><text>&lt; 0.25</text></inputEntry>
+        <outputEntry id="UP1x"><text>25</text></outputEntry>
+      </rule>
+      <rule id="UP2">
+        <inputEntry id="UP2a"><text>-</text></inputEntry>
+        <inputEntry id="UP2b"><text>-</text></inputEntry>
+        <inputEntry id="UP2c"><text>-</text></inputEntry>
+        <outputEntry id="UP2x"><text>0</text></outputEntry>
+      </rule>
+    </decisionTable>
+  </decision>
+
+  <!-- 5. The decision the BPMN task "Calculate Scores (DMN)" calls: one row combining the four tables above -->
+  <decision id="calculate_scores" name="Calculate Scores">
+    <informationRequirement id="IR_Similarity"><requiredDecision href="#similarity_score" /></informationRequirement>
+    <informationRequirement id="IR_Paraphrase"><requiredDecision href="#paraphrase_score" /></informationRequirement>
+    <informationRequirement id="IR_PhrasePoints"><requiredDecision href="#phrase_points" /></informationRequirement>
+    <informationRequirement id="IR_Uniformity"><requiredDecision href="#uniformity_points" /></informationRequirement>
+    <decisionTable id="DT_Scores" hitPolicy="FIRST">
+      <input id="In_Scores_Sim" label="Similarity %">
+        <inputExpression id="IE_Scores_Sim" typeRef="number"><text>similarity_score</text></inputExpression>
+      </input>
+      <output id="Out_Score_Sim" label="Similarity score" name="similarityScore" typeRef="number" />
+      <output id="Out_Score_Para" label="Paraphrase score" name="paraphraseScore" typeRef="number" />
+      <output id="Out_Score_AI" label="AI heuristic score (max 95)" name="aiHeuristicScore" typeRef="number" />
+      <rule id="SC1">
+        <description>Pass the two percentages through; AI score = phrase points + uniformity points, capped at 95</description>
+        <inputEntry id="SC1a"><text>-</text></inputEntry>
+        <outputEntry id="SC1x"><text>similarity_score</text></outputEntry>
+        <outputEntry id="SC1y"><text>paraphrase_score</text></outputEntry>
+        <outputEntry id="SC1z"><text>min(95, phrase_points + uniformity_points)</text></outputEntry>
+      </rule>
+    </decisionTable>
+  </decision>
+
+  <dmndi:DMNDI>
+    <dmndi:DMNDiagram id="DMNDiagram_Scores">
+      <dmndi:DMNShape id="Shape_Input_Windows" dmnElementRef="Input_Windows"><dc:Bounds height="45" width="160" x="100" y="40" /></dmndi:DMNShape>
+      <dmndi:DMNShape id="Shape_Input_Reworded" dmnElementRef="Input_Reworded"><dc:Bounds height="45" width="160" x="320" y="40" /></dmndi:DMNShape>
+      <dmndi:DMNShape id="Shape_Input_Style" dmnElementRef="Input_Style"><dc:Bounds height="45" width="180" x="640" y="40" /></dmndi:DMNShape>
+      <dmndi:DMNShape id="DMNShape_similarity" dmnElementRef="similarity_score"><dc:Bounds height="80" width="180" x="90" y="160" /></dmndi:DMNShape>
+      <dmndi:DMNShape id="DMNShape_paraphrase" dmnElementRef="paraphrase_score"><dc:Bounds height="80" width="180" x="310" y="160" /></dmndi:DMNShape>
+      <dmndi:DMNShape id="DMNShape_phrase" dmnElementRef="phrase_points"><dc:Bounds height="80" width="180" x="530" y="160" /></dmndi:DMNShape>
+      <dmndi:DMNShape id="DMNShape_uniformity" dmnElementRef="uniformity_points"><dc:Bounds height="80" width="180" x="750" y="160" /></dmndi:DMNShape>
+      <dmndi:DMNShape id="DMNShape_scores" dmnElementRef="calculate_scores"><dc:Bounds height="80" width="180" x="420" y="330" /></dmndi:DMNShape>
+      <dmndi:DMNEdge id="Edge_SimInput" dmnElementRef="IR_SimInput"><di:waypoint x="180" y="85" /><di:waypoint x="180" y="160" /></dmndi:DMNEdge>
+      <dmndi:DMNEdge id="Edge_ParaInput" dmnElementRef="IR_ParaInput"><di:waypoint x="400" y="85" /><di:waypoint x="400" y="160" /></dmndi:DMNEdge>
+      <dmndi:DMNEdge id="Edge_PhraseInput" dmnElementRef="IR_PhraseInput"><di:waypoint x="700" y="85" /><di:waypoint x="620" y="160" /></dmndi:DMNEdge>
+      <dmndi:DMNEdge id="Edge_UniInput" dmnElementRef="IR_UniInput"><di:waypoint x="760" y="85" /><di:waypoint x="840" y="160" /></dmndi:DMNEdge>
+      <dmndi:DMNEdge id="DMNEdge_IR_Similarity" dmnElementRef="IR_Similarity"><di:waypoint x="180" y="240" /><di:waypoint x="450" y="330" /></dmndi:DMNEdge>
+      <dmndi:DMNEdge id="DMNEdge_IR_Paraphrase" dmnElementRef="IR_Paraphrase"><di:waypoint x="400" y="240" /><di:waypoint x="490" y="330" /></dmndi:DMNEdge>
+      <dmndi:DMNEdge id="DMNEdge_IR_Phrase" dmnElementRef="IR_PhrasePoints"><di:waypoint x="620" y="240" /><di:waypoint x="530" y="330" /></dmndi:DMNEdge>
+      <dmndi:DMNEdge id="DMNEdge_IR_Uniformity" dmnElementRef="IR_Uniformity"><di:waypoint x="840" y="240" /><di:waypoint x="570" y="330" /></dmndi:DMNEdge>
+    </dmndi:DMNDiagram>
+  </dmndi:DMNDI>
+</definitions>

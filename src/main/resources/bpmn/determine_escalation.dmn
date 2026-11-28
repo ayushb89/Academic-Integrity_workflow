@@ -1,0 +1,45 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<definitions xmlns="https://www.omg.org/spec/DMN/20191111/MODEL/"
+             xmlns:dmndi="https://www.omg.org/spec/DMN/20191111/DMNDI/"
+             xmlns:dc="http://www.omg.org/spec/DMN/20180521/DC/"
+             xmlns:modeler="http://camunda.org/schema/modeler/1.0"
+             id="Definitions_Escalation" name="Escalation" namespace="http://camunda.org/schema/1.0/dmn"
+             modeler:executionPlatform="Camunda Cloud" modeler:executionPlatformVersion="8.8.0">
+  <!-- After the faculty investigation: does the case go to the integrity officer / board? -->
+  <decision id="determine_escalation" name="Determine Escalation">
+    <decisionTable id="DT_determine_escalation" hitPolicy="FIRST">
+      <input id="In_determine_escalation_0" label="Faculty decision">
+        <inputExpression id="IE_determine_escalation_0" typeRef="string"><text>facultyDecision</text></inputExpression>
+      </input>
+      <input id="In_determine_escalation_1" label="Prior offences">
+        <inputExpression id="IE_determine_escalation_1" typeRef="number"><text>priorOffences</text></inputExpression>
+      </input>
+      <output id="Out_determine_escalation_0" label="Escalation route" name="escalationRoute" typeRef="string" />
+      <rule id="R_determine_escalation_1">
+        <description>faculty asked for escalation</description>
+        <inputEntry id="R_determine_escalation_1_i0"><text>"ESCALATE"</text></inputEntry>
+        <inputEntry id="R_determine_escalation_1_i1"><text></text></inputEntry>
+        <outputEntry id="R_determine_escalation_1_o0"><text>"OFFICER"</text></outputEntry>
+      </rule>
+      <rule id="R_determine_escalation_2">
+        <description>not dismissed and the student has an earlier offence</description>
+        <inputEntry id="R_determine_escalation_2_i0"><text>not("DISMISS")</text></inputEntry>
+        <inputEntry id="R_determine_escalation_2_i1"><text>&gt;= 1</text></inputEntry>
+        <outputEntry id="R_determine_escalation_2_o0"><text>"OFFICER"</text></outputEntry>
+      </rule>
+      <rule id="R_determine_escalation_3">
+        <description>dismissed or resolved by faculty</description>
+        <inputEntry id="R_determine_escalation_3_i0"><text></text></inputEntry>
+        <inputEntry id="R_determine_escalation_3_i1"><text></text></inputEntry>
+        <outputEntry id="R_determine_escalation_3_o0"><text>"NONE"</text></outputEntry>
+      </rule>
+    </decisionTable>
+  </decision>
+  <dmndi:DMNDI>
+    <dmndi:DMNDiagram>
+      <dmndi:DMNShape dmnElementRef="determine_escalation">
+        <dc:Bounds height="80" width="180" x="160" y="100" />
+      </dmndi:DMNShape>
+    </dmndi:DMNDiagram>
+  </dmndi:DMNDI>
+</definitions>

@@ -1,0 +1,1 @@
+Our hostel Wi-Fi kept dropping every evening, so I measured the speed every hour for one week. The worst times were between nine and eleven at night when everyone streams videos. I drew a floor plan and found that the router sat behind a metal cupboard. After moving it to the corridor ceiling, the average speed doubled and complaints in our group chat stopped.

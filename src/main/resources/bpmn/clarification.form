@@ -1,0 +1,27 @@
+{
+  "executionPlatform": "Camunda Cloud",
+  "executionPlatformVersion": "8.8.0",
+  "exporter": {
+    "name": "Camunda Modeler",
+    "version": "5.49.0"
+  },
+  "schemaVersion": 16,
+  "id": "clarification-form",
+  "type": "default",
+  "components": [
+    {
+      "type": "text",
+      "id": "C_10",
+      "text": "### Clarification requested\nYour faculty reviewer asked:\n\n{{clarificationQuestion}}"
+    },
+    {
+      "type": "textarea",
+      "id": "C_11",
+      "label": "Your answer",
+      "key": "clarificationResponse",
+      "validate": {
+        "required": true
+      }
+    }
+  ]
+}

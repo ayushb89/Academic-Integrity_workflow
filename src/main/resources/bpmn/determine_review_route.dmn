@@ -1,0 +1,39 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<definitions xmlns="https://www.omg.org/spec/DMN/20191111/MODEL/"
+             xmlns:dmndi="https://www.omg.org/spec/DMN/20191111/DMNDI/"
+             xmlns:dc="http://www.omg.org/spec/DMN/20180521/DC/"
+             xmlns:modeler="http://camunda.org/schema/modeler/1.0"
+             id="Definitions_ReviewRoute" name="Review Route" namespace="http://camunda.org/schema/1.0/dmn"
+             modeler:executionPlatform="Camunda Cloud" modeler:executionPlatformVersion="8.8.0">
+  <!-- Who looks at the case. Single output: the result variable is the route string itself. -->
+  <decision id="determine_review_route" name="Determine Review Route">
+    <decisionTable id="DT_determine_review_route" hitPolicy="FIRST">
+      <input id="In_determine_review_route_0" label="Risk level">
+        <inputExpression id="IE_determine_review_route_0" typeRef="string"><text>riskAssessment.riskLevel</text></inputExpression>
+      </input>
+      <output id="Out_determine_review_route_0" label="Review route" name="reviewRoute" typeRef="string" />
+      <rule id="R_determine_review_route_1">
+        <description>no meaningful evidence: close the screening automatically</description>
+        <inputEntry id="R_determine_review_route_1_i0"><text>"LOW"</text></inputEntry>
+        <outputEntry id="R_determine_review_route_1_o0"><text>"AUTO_CLEAR"</text></outputEntry>
+      </rule>
+      <rule id="R_determine_review_route_2">
+        <description>strong evidence: integrity board reviews each evidence item</description>
+        <inputEntry id="R_determine_review_route_2_i0"><text>"HIGH"</text></inputEntry>
+        <outputEntry id="R_determine_review_route_2_o0"><text>"BOARD"</text></outputEntry>
+      </rule>
+      <rule id="R_determine_review_route_3">
+        <description>MEDIUM, UNVERIFIED or anything unexpected: faculty review</description>
+        <inputEntry id="R_determine_review_route_3_i0"><text></text></inputEntry>
+        <outputEntry id="R_determine_review_route_3_o0"><text>"FACULTY"</text></outputEntry>
+      </rule>
+    </decisionTable>
+  </decision>
+  <dmndi:DMNDI>
+    <dmndi:DMNDiagram>
+      <dmndi:DMNShape dmnElementRef="determine_review_route">
+        <dc:Bounds height="80" width="180" x="160" y="100" />
+      </dmndi:DMNShape>
+    </dmndi:DMNDiagram>
+  </dmndi:DMNDI>
+</definitions>

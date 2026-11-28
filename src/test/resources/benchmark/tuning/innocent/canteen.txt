@@ -1,0 +1,1 @@
+My project explores how a campus canteen can reduce food waste by predicting daily demand. I interviewed twelve students and the canteen manager, then built a small spreadsheet model to compare orders with leftovers across two weeks.

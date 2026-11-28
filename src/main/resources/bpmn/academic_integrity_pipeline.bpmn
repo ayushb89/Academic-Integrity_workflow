@@ -1,0 +1,434 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<bpmn:definitions xmlns:bpmn="http://www.omg.org/spec/BPMN/20100524/MODEL" xmlns:bpmndi="http://www.omg.org/spec/BPMN/20100524/DI"
+                  xmlns:dc="http://www.omg.org/spec/DD/20100524/DC" xmlns:di="http://www.omg.org/spec/DD/20100524/DI"
+                  xmlns:zeebe="http://camunda.org/schema/zeebe/1.0" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+                  xmlns:modeler="http://camunda.org/schema/modeler/1.0" id="Definitions_Pipeline" targetNamespace="http://bpmn.io/schema/bpmn"
+                  exporter="Camunda Modeler" exporterVersion="5.49.0" modeler:executionPlatform="Camunda Cloud" modeler:executionPlatformVersion="8.8.0">
+  <bpmn:collaboration id="Collaboration_Integrity">
+    <bpmn:participant id="Participant_Student" name="Student / Submission Portal" />
+    <bpmn:participant id="Participant_University" name="University Academic Integrity System" processRef="integrity_desk_pipeline" />
+    <bpmn:messageFlow id="MF_Submit" name="PDF / DOCX upload" sourceRef="Participant_Student" targetRef="Start_Submitted" />
+    <bpmn:messageFlow id="MF_Rejected" name="rejection notice" sourceRef="Call_NotifyReject" targetRef="Participant_Student" />
+    <bpmn:messageFlow id="MF_Clarify" name="clarification request" sourceRef="Task_Clarify" targetRef="Participant_Student" />
+    <bpmn:messageFlow id="MF_Outcome" name="outcome e-mail" sourceRef="Call_NotifyStudent" targetRef="Participant_Student" />
+    <bpmn:messageFlow id="MF_Appeal" name="appeal (message APPEAL_SUBMITTED)" sourceRef="Participant_Student" targetRef="Catch_Appeal" />
+  </bpmn:collaboration>
+  <bpmn:process id="integrity_desk_pipeline" name="AI Academic Integrity Pipeline" isExecutable="true">
+    <bpmn:laneSet id="LaneSet_University">
+      <bpmn:lane id="Lane_Submission" name="Submission &amp; Validation"><bpmn:flowNodeRef>Start_Submitted</bpmn:flowNodeRef><bpmn:flowNodeRef>Task_Validate</bpmn:flowNodeRef><bpmn:flowNodeRef>Gw_Valid</bpmn:flowNodeRef><bpmn:flowNodeRef>Task_InitCase</bpmn:flowNodeRef><bpmn:flowNodeRef>Task_FetchHistory</bpmn:flowNodeRef><bpmn:flowNodeRef>Call_NotifyReject</bpmn:flowNodeRef><bpmn:flowNodeRef>End_Rejected</bpmn:flowNodeRef></bpmn:lane>
+      <bpmn:lane id="Lane_Analysis" name="Text Processing &amp; AI/ML"><bpmn:flowNodeRef>Call_Analysis</bpmn:flowNodeRef><bpmn:flowNodeRef>Err_Analysis</bpmn:flowNodeRef><bpmn:flowNodeRef>Gw_Evidence</bpmn:flowNodeRef></bpmn:lane>
+      <bpmn:lane id="Lane_DMN" name="DMN Decision Engine"><bpmn:flowNodeRef>Task_CalcScores</bpmn:flowNodeRef><bpmn:flowNodeRef>Task_AssessRisk</bpmn:flowNodeRef><bpmn:flowNodeRef>Task_Route</bpmn:flowNodeRef><bpmn:flowNodeRef>Gw_Route</bpmn:flowNodeRef><bpmn:flowNodeRef>Task_Escalation</bpmn:flowNodeRef><bpmn:flowNodeRef>Gw_Escalate</bpmn:flowNodeRef><bpmn:flowNodeRef>Task_AppealElig</bpmn:flowNodeRef><bpmn:flowNodeRef>Gw_Appeal</bpmn:flowNodeRef><bpmn:flowNodeRef>End_Closed</bpmn:flowNodeRef></bpmn:lane>
+      <bpmn:lane id="Lane_Faculty" name="Faculty"><bpmn:flowNodeRef>Task_Manual</bpmn:flowNodeRef><bpmn:flowNodeRef>Sub_Faculty</bpmn:flowNodeRef></bpmn:lane>
+      <bpmn:lane id="Lane_Board" name="Disciplinary Board / Integrity Officer"><bpmn:flowNodeRef>Task_ReviewItem</bpmn:flowNodeRef><bpmn:flowNodeRef>Task_BoardDecision</bpmn:flowNodeRef><bpmn:flowNodeRef>Timer_SLA</bpmn:flowNodeRef><bpmn:flowNodeRef>Task_NotifyDean</bpmn:flowNodeRef><bpmn:flowNodeRef>End_DeanWarned</bpmn:flowNodeRef><bpmn:flowNodeRef>Task_AppealReview</bpmn:flowNodeRef></bpmn:lane>
+      <bpmn:lane id="Lane_SIS" name="Registrar / SIS / Notifications"><bpmn:flowNodeRef>Task_RecordOutcome</bpmn:flowNodeRef><bpmn:flowNodeRef>Task_SisRest</bpmn:flowNodeRef><bpmn:flowNodeRef>Err_Sis</bpmn:flowNodeRef><bpmn:flowNodeRef>Task_LogSisFailure</bpmn:flowNodeRef><bpmn:flowNodeRef>Call_NotifyStudent</bpmn:flowNodeRef><bpmn:flowNodeRef>Gw_AppealWait</bpmn:flowNodeRef><bpmn:flowNodeRef>Catch_Appeal</bpmn:flowNodeRef><bpmn:flowNodeRef>Catch_AppealTimeout</bpmn:flowNodeRef><bpmn:flowNodeRef>End_NoAppeal</bpmn:flowNodeRef><bpmn:flowNodeRef>Task_RecordAppeal</bpmn:flowNodeRef><bpmn:flowNodeRef>End_AppealDecided</bpmn:flowNodeRef></bpmn:lane>
+    </bpmn:laneSet>
+    <bpmn:startEvent id="Start_Submitted" name="Submission received">
+      <bpmn:outgoing>F_Start</bpmn:outgoing>
+    </bpmn:startEvent>
+    <bpmn:businessRuleTask id="Task_Validate" name="Validate Submission (DMN)">
+      <bpmn:extensionElements><zeebe:calledDecision bindingType="deployment" decisionId="check_submission_validity" resultVariable="validation" /><zeebe:ioMapping><zeebe:output source="=validation.validationStatus" target="validationStatus" /><zeebe:output source="=validation.validationReason" target="validationReason" /></zeebe:ioMapping></bpmn:extensionElements>
+      <bpmn:incoming>F_Start</bpmn:incoming>
+      <bpmn:outgoing>F_Valid</bpmn:outgoing>
+    </bpmn:businessRuleTask>
+    <bpmn:exclusiveGateway id="Gw_Valid" name="Valid?" default="F_Accept">
+      <bpmn:incoming>F_Valid</bpmn:incoming>
+      <bpmn:outgoing>F_Accept</bpmn:outgoing>
+      <bpmn:outgoing>F_Reject</bpmn:outgoing>
+    </bpmn:exclusiveGateway>
+    <bpmn:serviceTask id="Task_InitCase" name="Initialize Case">
+      <bpmn:extensionElements><zeebe:taskDefinition type="desk-persist-case" retries="3" /></bpmn:extensionElements>
+      <bpmn:incoming>F_Accept</bpmn:incoming>
+      <bpmn:outgoing>F_Init</bpmn:outgoing>
+    </bpmn:serviceTask>
+    <bpmn:serviceTask id="Task_FetchHistory" name="Fetch Student History">
+      <bpmn:extensionElements><zeebe:taskDefinition type="desk-fetch-history" retries="3" /></bpmn:extensionElements>
+      <bpmn:incoming>F_Init</bpmn:incoming>
+      <bpmn:outgoing>F_History</bpmn:outgoing>
+    </bpmn:serviceTask>
+    <bpmn:callActivity id="Call_NotifyReject" name="Notify Rejection">
+      <bpmn:extensionElements><zeebe:calledElement bindingType="deployment" processId="notification_child" propagateAllChildVariables="false" /><zeebe:ioMapping><zeebe:input source="=&quot;REJECTED&quot;" target="notificationType" /><zeebe:input source="=studentId" target="studentId" /><zeebe:input source="=documentId" target="documentId" /><zeebe:input source="=validationReason" target="message" /><zeebe:output source="=notificationId" target="rejectionNotificationId" /></zeebe:ioMapping></bpmn:extensionElements>
+      <bpmn:incoming>F_Reject</bpmn:incoming>
+      <bpmn:outgoing>F_RejectEnd</bpmn:outgoing>
+    </bpmn:callActivity>
+    <bpmn:endEvent id="End_Rejected" name="Submission rejected">
+      <bpmn:incoming>F_RejectEnd</bpmn:incoming>
+    </bpmn:endEvent>
+    <bpmn:callActivity id="Call_Analysis" name="Analyze Document">
+      <bpmn:extensionElements><zeebe:calledElement bindingType="deployment" processId="analysis_child" propagateAllChildVariables="false" /><zeebe:ioMapping><zeebe:input source="=documentId" target="documentId" /><zeebe:input source="=studentId" target="studentId" /><zeebe:output source="=wordCount" target="wordCount" /><zeebe:output source="=eligibleTokens" target="eligibleTokens" /><zeebe:output source="=matchedTokens" target="matchedTokens" /><zeebe:output source="=quotedTokens" target="quotedTokens" /><zeebe:output source="=bibliographyTokens" target="bibliographyTokens" /><zeebe:output source="=totalWindows" target="totalWindows" /><zeebe:output source="=matchedWindows" target="matchedWindows" /><zeebe:output source="=shingleSize" target="shingleSize" /><zeebe:output source="=paraphraseTokens" target="paraphraseTokens" /><zeebe:output source="=paraphraseSentences" target="paraphraseSentences" /><zeebe:output source="=citationIssueCount" target="citationIssueCount" /><zeebe:output source="=evidenceComplete" target="evidenceComplete" /><zeebe:output source="=poolSize" target="poolSize" /><zeebe:output source="=bestMatchSource" target="bestMatchSource" /><zeebe:output source="=bestMatchKind" target="bestMatchKind" /><zeebe:output source="=matchedSources" target="matchedSources" /><zeebe:output source="=matchedPassages" target="matchedPassages" /><zeebe:output source="=paraphraseMatches" target="paraphraseMatches" /><zeebe:output source="=phraseHits" target="phraseHits" /><zeebe:output source="=aiPhrasesFound" target="aiPhrasesFound" /><zeebe:output source="=sentenceCount" target="sentenceCount" /><zeebe:output source="=avgSentenceLength" target="avgSentenceLength" /><zeebe:output source="=lengthVariation" target="lengthVariation" /><zeebe:output source="=comparisonWarning" target="comparisonWarning" /><zeebe:output source="=evidenceItems" target="evidenceItems" /><zeebe:output source="=sourceResults" target="sourceResults" /></zeebe:ioMapping></bpmn:extensionElements>
+      <bpmn:incoming>F_History</bpmn:incoming>
+      <bpmn:outgoing>F_Analysed</bpmn:outgoing>
+    </bpmn:callActivity>
+    <bpmn:boundaryEvent id="Err_Analysis" name="Analysis unavailable" attachedToRef="Call_Analysis">
+      <bpmn:outgoing>F_AnalysisDown</bpmn:outgoing>
+      <bpmn:errorEventDefinition errorRef="Error_Analysis" />
+    </bpmn:boundaryEvent>
+    <bpmn:exclusiveGateway id="Gw_Evidence" name="Evidence complete?" default="F_EvidenceOk">
+      <bpmn:incoming>F_Analysed</bpmn:incoming>
+      <bpmn:outgoing>F_EvidenceOk</bpmn:outgoing>
+      <bpmn:outgoing>F_EvidenceMissing</bpmn:outgoing>
+    </bpmn:exclusiveGateway>
+    <bpmn:userTask id="Task_Manual" name="Manual Verification">
+      <bpmn:extensionElements><zeebe:formDefinition bindingType="deployment" formId="manual-check-form" /><zeebe:userTask /></bpmn:extensionElements>
+      <bpmn:incoming>F_EvidenceMissing</bpmn:incoming>
+      <bpmn:incoming>F_AnalysisDown</bpmn:incoming>
+      <bpmn:outgoing>F_ManualDone</bpmn:outgoing>
+    </bpmn:userTask>
+    <bpmn:businessRuleTask id="Task_CalcScores" name="Calculate Scores (DMN)">
+      <bpmn:extensionElements><zeebe:calledDecision bindingType="deployment" decisionId="calculate_scores" resultVariable="scoreResult" /><zeebe:ioMapping><zeebe:output source="=scoreResult.similarityScore" target="similarityScore" /><zeebe:output source="=scoreResult.paraphraseScore" target="paraphraseScore" /><zeebe:output source="=scoreResult.aiHeuristicScore" target="aiHeuristicScore" /></zeebe:ioMapping></bpmn:extensionElements>
+      <bpmn:incoming>F_EvidenceOk</bpmn:incoming>
+      <bpmn:outgoing>F_Scores</bpmn:outgoing>
+    </bpmn:businessRuleTask>
+    <bpmn:businessRuleTask id="Task_AssessRisk" name="Assess Integrity Risk (DMN)">
+      <bpmn:extensionElements><zeebe:calledDecision bindingType="deployment" decisionId="assess_integrity_risk" resultVariable="riskAssessment" /></bpmn:extensionElements>
+      <bpmn:incoming>F_ManualDone</bpmn:incoming>
+      <bpmn:incoming>F_Scores</bpmn:incoming>
+      <bpmn:outgoing>F_Risk</bpmn:outgoing>
+    </bpmn:businessRuleTask>
+    <bpmn:businessRuleTask id="Task_Route" name="Determine Review Route (DMN)">
+      <bpmn:extensionElements><zeebe:calledDecision bindingType="deployment" decisionId="determine_review_route" resultVariable="reviewRoute" /></bpmn:extensionElements>
+      <bpmn:incoming>F_Risk</bpmn:incoming>
+      <bpmn:outgoing>F_RouteGw</bpmn:outgoing>
+    </bpmn:businessRuleTask>
+    <bpmn:exclusiveGateway id="Gw_Route" name="Review route?" default="F_RouteFaculty">
+      <bpmn:incoming>F_RouteGw</bpmn:incoming>
+      <bpmn:outgoing>F_RouteFaculty</bpmn:outgoing>
+      <bpmn:outgoing>F_RouteBoard</bpmn:outgoing>
+      <bpmn:outgoing>F_RouteAuto</bpmn:outgoing>
+    </bpmn:exclusiveGateway>
+    <bpmn:subProcess id="Sub_Faculty" name="Faculty Investigation">
+      <bpmn:incoming>F_RouteFaculty</bpmn:incoming>
+      <bpmn:outgoing>F_SubDone</bpmn:outgoing>
+      <bpmn:startEvent id="Sub_Start" name="Investigation opened">
+        <bpmn:outgoing>F_SubStart</bpmn:outgoing>
+      </bpmn:startEvent>
+      <bpmn:userTask id="Task_FacultyReview" name="Faculty Review">
+        <bpmn:extensionElements><zeebe:formDefinition bindingType="deployment" formId="faculty-decision-form" /><zeebe:userTask /></bpmn:extensionElements>
+        <bpmn:incoming>F_SubStart</bpmn:incoming>
+        <bpmn:incoming>F_Clarified</bpmn:incoming>
+        <bpmn:incoming>F_NoResponseBack</bpmn:incoming>
+        <bpmn:outgoing>F_ToDecision</bpmn:outgoing>
+      </bpmn:userTask>
+      <bpmn:boundaryEvent id="Timer_Reminder" name="Reminder (1 min demo)" attachedToRef="Task_FacultyReview" cancelActivity="false">
+        <bpmn:outgoing>F_Remind</bpmn:outgoing>
+        <bpmn:timerEventDefinition><bpmn:timeDuration xsi:type="bpmn:tFormalExpression">PT1M</bpmn:timeDuration></bpmn:timerEventDefinition>
+      </bpmn:boundaryEvent>
+      <bpmn:boundaryEvent id="Timer_AutoEscalate" name="Not reviewed in time (3 min demo)" attachedToRef="Task_FacultyReview">
+        <bpmn:outgoing>F_AutoEscalate</bpmn:outgoing>
+        <bpmn:timerEventDefinition><bpmn:timeDuration xsi:type="bpmn:tFormalExpression">PT3M</bpmn:timeDuration></bpmn:timerEventDefinition>
+      </bpmn:boundaryEvent>
+      <bpmn:serviceTask id="Task_AutoEscalate" name="Auto-escalate to Board">
+        <bpmn:extensionElements><zeebe:taskDefinition type="desk-persist-event" retries="3" /><zeebe:taskHeaders><zeebe:header key="eventType" value="FACULTY_TIMEOUT" /></zeebe:taskHeaders></bpmn:extensionElements>
+        <bpmn:incoming>F_AutoEscalate</bpmn:incoming>
+        <bpmn:outgoing>F_AutoEscalated</bpmn:outgoing>
+      </bpmn:serviceTask>
+      <bpmn:serviceTask id="Task_Remind" name="Remind Faculty">
+        <bpmn:extensionElements><zeebe:taskDefinition type="desk-send-notification" retries="3" /><zeebe:taskHeaders><zeebe:header key="notificationType" value="FACULTY_REMINDER" /></zeebe:taskHeaders></bpmn:extensionElements>
+        <bpmn:incoming>F_Remind</bpmn:incoming>
+        <bpmn:outgoing>F_RemindEnd</bpmn:outgoing>
+      </bpmn:serviceTask>
+      <bpmn:endEvent id="Sub_ReminderEnd" name="Reminder sent">
+        <bpmn:incoming>F_RemindEnd</bpmn:incoming>
+      </bpmn:endEvent>
+      <bpmn:exclusiveGateway id="Gw_FacDecision" name="Decision?" default="F_Decided">
+        <bpmn:incoming>F_ToDecision</bpmn:incoming>
+        
+        <bpmn:outgoing>F_Decided</bpmn:outgoing><bpmn:outgoing>F_Clarify</bpmn:outgoing>
+      </bpmn:exclusiveGateway>
+      <bpmn:userTask id="Task_Clarify" name="Student Clarification">
+        <bpmn:extensionElements><zeebe:formDefinition bindingType="deployment" formId="clarification-form" /><zeebe:userTask /></bpmn:extensionElements>
+        <bpmn:incoming>F_Clarify</bpmn:incoming>
+        <bpmn:outgoing>F_Clarified</bpmn:outgoing>
+      </bpmn:userTask>
+      <bpmn:boundaryEvent id="Timer_ClarifyDeadline" name="Deadline (2 min demo)" attachedToRef="Task_Clarify">
+        <bpmn:outgoing>F_ClarifyTimeout</bpmn:outgoing>
+        <bpmn:timerEventDefinition><bpmn:timeDuration xsi:type="bpmn:tFormalExpression">PT2M</bpmn:timeDuration></bpmn:timerEventDefinition>
+      </bpmn:boundaryEvent>
+      <bpmn:serviceTask id="Task_NoResponse" name="Record No Response">
+        <bpmn:extensionElements><zeebe:taskDefinition type="desk-persist-event" retries="3" /><zeebe:taskHeaders><zeebe:header key="eventType" value="CLARIFICATION_TIMEOUT" /></zeebe:taskHeaders></bpmn:extensionElements>
+        <bpmn:incoming>F_ClarifyTimeout</bpmn:incoming>
+        <bpmn:outgoing>F_NoResponseBack</bpmn:outgoing>
+      </bpmn:serviceTask>
+      <bpmn:endEvent id="Sub_End" name="Investigation concluded">
+        <bpmn:incoming>F_Decided</bpmn:incoming>
+        <bpmn:incoming>F_AutoEscalated</bpmn:incoming>
+      </bpmn:endEvent>
+      <bpmn:sequenceFlow id="F_SubStart" sourceRef="Sub_Start" targetRef="Task_FacultyReview" />
+      <bpmn:sequenceFlow id="F_ToDecision" sourceRef="Task_FacultyReview" targetRef="Gw_FacDecision" />
+      <bpmn:sequenceFlow id="F_Decided" name="DISMISS / ESCALATE" sourceRef="Gw_FacDecision" targetRef="Sub_End" />
+      <bpmn:sequenceFlow id="F_Clarify" name="CLARIFY" sourceRef="Gw_FacDecision" targetRef="Task_Clarify"><bpmn:conditionExpression xsi:type="bpmn:tFormalExpression">=facultyDecision = &quot;CLARIFY&quot;</bpmn:conditionExpression></bpmn:sequenceFlow>
+      <bpmn:sequenceFlow id="F_Clarified" sourceRef="Task_Clarify" targetRef="Task_FacultyReview" />
+      <bpmn:sequenceFlow id="F_Remind" sourceRef="Timer_Reminder" targetRef="Task_Remind" />
+      <bpmn:sequenceFlow id="F_RemindEnd" sourceRef="Task_Remind" targetRef="Sub_ReminderEnd" />
+      <bpmn:sequenceFlow id="F_ClarifyTimeout" sourceRef="Timer_ClarifyDeadline" targetRef="Task_NoResponse" />
+      <bpmn:sequenceFlow id="F_NoResponseBack" sourceRef="Task_NoResponse" targetRef="Task_FacultyReview" />
+      <bpmn:sequenceFlow id="F_AutoEscalate" sourceRef="Timer_AutoEscalate" targetRef="Task_AutoEscalate" />
+      <bpmn:sequenceFlow id="F_AutoEscalated" sourceRef="Task_AutoEscalate" targetRef="Sub_End" />
+    </bpmn:subProcess>
+    <bpmn:businessRuleTask id="Task_Escalation" name="Determine Escalation (DMN)">
+      <bpmn:extensionElements><zeebe:calledDecision bindingType="deployment" decisionId="determine_escalation" resultVariable="escalationRoute" /></bpmn:extensionElements>
+      <bpmn:incoming>F_SubDone</bpmn:incoming>
+      <bpmn:outgoing>F_EscGw</bpmn:outgoing>
+    </bpmn:businessRuleTask>
+    <bpmn:exclusiveGateway id="Gw_Escalate" name="Escalate?" default="F_NoEscalation">
+      <bpmn:incoming>F_EscGw</bpmn:incoming>
+      <bpmn:outgoing>F_ToOfficer</bpmn:outgoing>
+      <bpmn:outgoing>F_NoEscalation</bpmn:outgoing>
+    </bpmn:exclusiveGateway>
+    <bpmn:userTask id="Task_ReviewItem" name="Review Evidence Item">
+      <bpmn:extensionElements><zeebe:formDefinition bindingType="deployment" formId="evidence-item-form" /><zeebe:userTask /></bpmn:extensionElements>
+      <bpmn:incoming>F_RouteBoard</bpmn:incoming>
+      <bpmn:incoming>F_ToOfficer</bpmn:incoming>
+      <bpmn:outgoing>F_Items</bpmn:outgoing>
+      <bpmn:multiInstanceLoopCharacteristics isSequential="true"><bpmn:extensionElements><zeebe:loopCharacteristics inputCollection="=if evidenceItems = null then [] else evidenceItems" inputElement="evidenceItem" outputCollection="itemFindings" outputElement="=itemFinding" /></bpmn:extensionElements></bpmn:multiInstanceLoopCharacteristics>
+    </bpmn:userTask>
+    <bpmn:userTask id="Task_BoardDecision" name="Disciplinary Board Decision">
+      <bpmn:extensionElements><zeebe:formDefinition bindingType="deployment" formId="board-decision-form" /><zeebe:userTask /></bpmn:extensionElements>
+      <bpmn:incoming>F_Items</bpmn:incoming>
+      <bpmn:outgoing>F_BoardDone</bpmn:outgoing>
+    </bpmn:userTask>
+    <bpmn:boundaryEvent id="Timer_SLA" name="SLA (1 min demo)" attachedToRef="Task_BoardDecision" cancelActivity="false">
+      <bpmn:outgoing>F_SLA</bpmn:outgoing>
+      <bpmn:timerEventDefinition><bpmn:timeDuration xsi:type="bpmn:tFormalExpression">PT1M</bpmn:timeDuration></bpmn:timerEventDefinition>
+    </bpmn:boundaryEvent>
+    <bpmn:serviceTask id="Task_NotifyDean" name="Escalate to Dean">
+      <bpmn:extensionElements><zeebe:taskDefinition type="desk-send-notification" retries="3" /><zeebe:taskHeaders><zeebe:header key="notificationType" value="DEAN_ESCALATION" /></zeebe:taskHeaders></bpmn:extensionElements>
+      <bpmn:incoming>F_SLA</bpmn:incoming>
+      <bpmn:outgoing>F_DeanEnd</bpmn:outgoing>
+    </bpmn:serviceTask>
+    <bpmn:endEvent id="End_DeanWarned" name="Dean warned">
+      <bpmn:incoming>F_DeanEnd</bpmn:incoming>
+    </bpmn:endEvent>
+    <bpmn:serviceTask id="Task_RecordOutcome" name="Record Outcome">
+      <bpmn:extensionElements><zeebe:taskDefinition type="desk-persist-outcome" retries="3" /></bpmn:extensionElements>
+      <bpmn:incoming>F_RouteAuto</bpmn:incoming>
+      <bpmn:incoming>F_NoEscalation</bpmn:incoming>
+      <bpmn:incoming>F_BoardDone</bpmn:incoming>
+      <bpmn:outgoing>F_Recorded</bpmn:outgoing>
+    </bpmn:serviceTask>
+    <bpmn:serviceTask id="Task_SisRest" name="Sync SIS (REST Connector)">
+      <bpmn:extensionElements><zeebe:taskDefinition type="io.camunda:http-json:1" retries="3" /><zeebe:ioMapping><zeebe:input source="noAuth" target="authentication.type" /><zeebe:input source="POST" target="method" /><zeebe:input source="https://httpbin.org/post" target="url" /><zeebe:input source="={caseId: documentId, studentId: studentId, riskLevel: riskAssessment.riskLevel, finalOutcome: finalOutcome}" target="body" /><zeebe:input source="20" target="connectionTimeoutInSeconds" /></zeebe:ioMapping><zeebe:taskHeaders><zeebe:header key="resultVariable" value="sisResponse" /><zeebe:header key="errorExpression" value="=if error != null then bpmnError(&quot;SIS_UNAVAILABLE&quot;, error.message) else null" /></zeebe:taskHeaders></bpmn:extensionElements>
+      <bpmn:incoming>F_Recorded</bpmn:incoming>
+      <bpmn:outgoing>F_SisOk</bpmn:outgoing>
+    </bpmn:serviceTask>
+    <bpmn:boundaryEvent id="Err_Sis" name="SIS unavailable" attachedToRef="Task_SisRest">
+      <bpmn:outgoing>F_SisFail</bpmn:outgoing>
+      <bpmn:errorEventDefinition errorRef="Error_Sis" />
+    </bpmn:boundaryEvent>
+    <bpmn:serviceTask id="Task_LogSisFailure" name="Log SIS Failure">
+      <bpmn:extensionElements><zeebe:taskDefinition type="desk-persist-event" retries="3" /><zeebe:taskHeaders><zeebe:header key="eventType" value="SIS_SYNC_FAILED" /></zeebe:taskHeaders></bpmn:extensionElements>
+      <bpmn:incoming>F_SisFail</bpmn:incoming>
+      <bpmn:outgoing>F_SisFailCont</bpmn:outgoing>
+    </bpmn:serviceTask>
+    <bpmn:callActivity id="Call_NotifyStudent" name="Notify Student">
+      <bpmn:extensionElements><zeebe:calledElement bindingType="deployment" processId="notification_child" propagateAllChildVariables="false" /><zeebe:ioMapping><zeebe:input source="=&quot;OUTCOME&quot;" target="notificationType" /><zeebe:input source="=studentId" target="studentId" /><zeebe:input source="=documentId" target="documentId" /><zeebe:input source="=&quot;Final outcome: &quot; + finalOutcome" target="message" /><zeebe:output source="=notificationId" target="outcomeNotificationId" /></zeebe:ioMapping></bpmn:extensionElements>
+      <bpmn:incoming>F_SisOk</bpmn:incoming>
+      <bpmn:incoming>F_SisFailCont</bpmn:incoming>
+      <bpmn:outgoing>F_Notified</bpmn:outgoing>
+    </bpmn:callActivity>
+    <bpmn:businessRuleTask id="Task_AppealElig" name="Appeal Eligibility (DMN)">
+      <bpmn:extensionElements><zeebe:calledDecision bindingType="deployment" decisionId="determine_appeal_eligibility" resultVariable="appealEligible" /></bpmn:extensionElements>
+      <bpmn:incoming>F_Notified</bpmn:incoming>
+      <bpmn:outgoing>F_AppealGw</bpmn:outgoing>
+    </bpmn:businessRuleTask>
+    <bpmn:exclusiveGateway id="Gw_Appeal" name="Appeal allowed?" default="F_NoAppeal">
+      <bpmn:incoming>F_AppealGw</bpmn:incoming>
+      <bpmn:outgoing>F_NoAppeal</bpmn:outgoing>
+      <bpmn:outgoing>F_CanAppeal</bpmn:outgoing>
+    </bpmn:exclusiveGateway>
+    <bpmn:endEvent id="End_Closed" name="Case closed">
+      <bpmn:incoming>F_NoAppeal</bpmn:incoming>
+    </bpmn:endEvent>
+    <bpmn:eventBasedGateway id="Gw_AppealWait" name="Wait for appeal">
+      <bpmn:incoming>F_CanAppeal</bpmn:incoming>
+      <bpmn:outgoing>F_WaitMsg</bpmn:outgoing>
+      <bpmn:outgoing>F_WaitTimer</bpmn:outgoing>
+    </bpmn:eventBasedGateway>
+    <bpmn:intermediateCatchEvent id="Catch_Appeal" name="Appeal received">
+      <bpmn:incoming>F_WaitMsg</bpmn:incoming>
+      <bpmn:outgoing>F_Appealed</bpmn:outgoing>
+      <bpmn:messageEventDefinition messageRef="Message_Appeal" />
+    </bpmn:intermediateCatchEvent>
+    <bpmn:intermediateCatchEvent id="Catch_AppealTimeout" name="Appeal window closed (3 min demo)">
+      <bpmn:incoming>F_WaitTimer</bpmn:incoming>
+      <bpmn:outgoing>F_TimeoutEnd</bpmn:outgoing>
+      <bpmn:timerEventDefinition><bpmn:timeDuration xsi:type="bpmn:tFormalExpression">PT3M</bpmn:timeDuration></bpmn:timerEventDefinition>
+    </bpmn:intermediateCatchEvent>
+    <bpmn:endEvent id="End_NoAppeal" name="Closed, no appeal">
+      <bpmn:incoming>F_TimeoutEnd</bpmn:incoming>
+    </bpmn:endEvent>
+    <bpmn:userTask id="Task_AppealReview" name="Independent Appeal Review">
+      <bpmn:extensionElements><zeebe:formDefinition bindingType="deployment" formId="appeal-review-form" /><zeebe:userTask /></bpmn:extensionElements>
+      <bpmn:incoming>F_Appealed</bpmn:incoming>
+      <bpmn:outgoing>F_AppealReviewed</bpmn:outgoing>
+    </bpmn:userTask>
+    <bpmn:serviceTask id="Task_RecordAppeal" name="Record Appeal Decision">
+      <bpmn:extensionElements><zeebe:taskDefinition type="desk-persist-event" retries="3" /><zeebe:taskHeaders><zeebe:header key="eventType" value="APPEAL_DECIDED" /></zeebe:taskHeaders></bpmn:extensionElements>
+      <bpmn:incoming>F_AppealReviewed</bpmn:incoming>
+      <bpmn:outgoing>F_AppealEnd</bpmn:outgoing>
+    </bpmn:serviceTask>
+    <bpmn:endEvent id="End_AppealDecided" name="Appeal decided">
+      <bpmn:incoming>F_AppealEnd</bpmn:incoming>
+    </bpmn:endEvent>
+    <bpmn:sequenceFlow id="F_Start" sourceRef="Start_Submitted" targetRef="Task_Validate" />
+    <bpmn:sequenceFlow id="F_Valid" sourceRef="Task_Validate" targetRef="Gw_Valid" />
+    <bpmn:sequenceFlow id="F_Accept" name="ACCEPT" sourceRef="Gw_Valid" targetRef="Task_InitCase" />
+    <bpmn:sequenceFlow id="F_Reject" name="REJECT" sourceRef="Gw_Valid" targetRef="Call_NotifyReject"><bpmn:conditionExpression xsi:type="bpmn:tFormalExpression">=validationStatus = &quot;REJECT&quot;</bpmn:conditionExpression></bpmn:sequenceFlow>
+    <bpmn:sequenceFlow id="F_RejectEnd" sourceRef="Call_NotifyReject" targetRef="End_Rejected" />
+    <bpmn:sequenceFlow id="F_Init" sourceRef="Task_InitCase" targetRef="Task_FetchHistory" />
+    <bpmn:sequenceFlow id="F_History" sourceRef="Task_FetchHistory" targetRef="Call_Analysis" />
+    <bpmn:sequenceFlow id="F_Analysed" sourceRef="Call_Analysis" targetRef="Gw_Evidence" />
+    <bpmn:sequenceFlow id="F_EvidenceOk" name="complete" sourceRef="Gw_Evidence" targetRef="Task_CalcScores" />
+    <bpmn:sequenceFlow id="F_EvidenceMissing" name="incomplete" sourceRef="Gw_Evidence" targetRef="Task_Manual"><bpmn:conditionExpression xsi:type="bpmn:tFormalExpression">=evidenceComplete = false</bpmn:conditionExpression></bpmn:sequenceFlow>
+    <bpmn:sequenceFlow id="F_AnalysisDown" sourceRef="Err_Analysis" targetRef="Task_Manual" />
+    <bpmn:sequenceFlow id="F_ManualDone" sourceRef="Task_Manual" targetRef="Task_AssessRisk" />
+    <bpmn:sequenceFlow id="F_Scores" sourceRef="Task_CalcScores" targetRef="Task_AssessRisk" />
+    <bpmn:sequenceFlow id="F_Risk" sourceRef="Task_AssessRisk" targetRef="Task_Route" />
+    <bpmn:sequenceFlow id="F_RouteGw" sourceRef="Task_Route" targetRef="Gw_Route" />
+    <bpmn:sequenceFlow id="F_RouteFaculty" name="FACULTY" sourceRef="Gw_Route" targetRef="Sub_Faculty" />
+    <bpmn:sequenceFlow id="F_RouteBoard" name="BOARD" sourceRef="Gw_Route" targetRef="Task_ReviewItem"><bpmn:conditionExpression xsi:type="bpmn:tFormalExpression">=reviewRoute = &quot;BOARD&quot;</bpmn:conditionExpression></bpmn:sequenceFlow>
+    <bpmn:sequenceFlow id="F_RouteAuto" name="AUTO_CLEAR" sourceRef="Gw_Route" targetRef="Task_RecordOutcome"><bpmn:conditionExpression xsi:type="bpmn:tFormalExpression">=reviewRoute = &quot;AUTO_CLEAR&quot;</bpmn:conditionExpression></bpmn:sequenceFlow>
+    <bpmn:sequenceFlow id="F_SubDone" sourceRef="Sub_Faculty" targetRef="Task_Escalation" />
+    <bpmn:sequenceFlow id="F_EscGw" sourceRef="Task_Escalation" targetRef="Gw_Escalate" />
+    <bpmn:sequenceFlow id="F_ToOfficer" name="OFFICER" sourceRef="Gw_Escalate" targetRef="Task_ReviewItem"><bpmn:conditionExpression xsi:type="bpmn:tFormalExpression">=escalationRoute = &quot;OFFICER&quot;</bpmn:conditionExpression></bpmn:sequenceFlow>
+    <bpmn:sequenceFlow id="F_NoEscalation" name="NONE" sourceRef="Gw_Escalate" targetRef="Task_RecordOutcome" />
+    <bpmn:sequenceFlow id="F_Items" sourceRef="Task_ReviewItem" targetRef="Task_BoardDecision" />
+    <bpmn:sequenceFlow id="F_BoardDone" sourceRef="Task_BoardDecision" targetRef="Task_RecordOutcome" />
+    <bpmn:sequenceFlow id="F_SLA" sourceRef="Timer_SLA" targetRef="Task_NotifyDean" />
+    <bpmn:sequenceFlow id="F_DeanEnd" sourceRef="Task_NotifyDean" targetRef="End_DeanWarned" />
+    <bpmn:sequenceFlow id="F_Recorded" sourceRef="Task_RecordOutcome" targetRef="Task_SisRest" />
+    <bpmn:sequenceFlow id="F_SisOk" sourceRef="Task_SisRest" targetRef="Call_NotifyStudent" />
+    <bpmn:sequenceFlow id="F_SisFail" sourceRef="Err_Sis" targetRef="Task_LogSisFailure" />
+    <bpmn:sequenceFlow id="F_SisFailCont" sourceRef="Task_LogSisFailure" targetRef="Call_NotifyStudent" />
+    <bpmn:sequenceFlow id="F_Notified" sourceRef="Call_NotifyStudent" targetRef="Task_AppealElig" />
+    <bpmn:sequenceFlow id="F_AppealGw" sourceRef="Task_AppealElig" targetRef="Gw_Appeal" />
+    <bpmn:sequenceFlow id="F_NoAppeal" name="not eligible" sourceRef="Gw_Appeal" targetRef="End_Closed" />
+    <bpmn:sequenceFlow id="F_CanAppeal" name="eligible" sourceRef="Gw_Appeal" targetRef="Gw_AppealWait"><bpmn:conditionExpression xsi:type="bpmn:tFormalExpression">=appealEligible = true</bpmn:conditionExpression></bpmn:sequenceFlow>
+    <bpmn:sequenceFlow id="F_WaitMsg" sourceRef="Gw_AppealWait" targetRef="Catch_Appeal" />
+    <bpmn:sequenceFlow id="F_WaitTimer" sourceRef="Gw_AppealWait" targetRef="Catch_AppealTimeout" />
+    <bpmn:sequenceFlow id="F_TimeoutEnd" sourceRef="Catch_AppealTimeout" targetRef="End_NoAppeal" />
+    <bpmn:sequenceFlow id="F_Appealed" sourceRef="Catch_Appeal" targetRef="Task_AppealReview" />
+    <bpmn:sequenceFlow id="F_AppealReviewed" sourceRef="Task_AppealReview" targetRef="Task_RecordAppeal" />
+    <bpmn:sequenceFlow id="F_AppealEnd" sourceRef="Task_RecordAppeal" targetRef="End_AppealDecided" />
+  </bpmn:process>
+  <bpmn:error id="Error_Analysis" name="ANALYSIS_UNAVAILABLE" errorCode="ANALYSIS_UNAVAILABLE" />
+  <bpmn:error id="Error_Sis" name="SIS_UNAVAILABLE" errorCode="SIS_UNAVAILABLE" />
+  <bpmn:message id="Message_Appeal" name="APPEAL_SUBMITTED"><bpmn:extensionElements><zeebe:subscription correlationKey="=documentId" /></bpmn:extensionElements></bpmn:message>
+  <bpmndi:BPMNDiagram id="Diagram_Pipeline">
+    <bpmndi:BPMNPlane id="Plane_Pipeline" bpmnElement="Collaboration_Integrity">
+      <bpmndi:BPMNShape id="Participant_Student_di" bpmnElement="Participant_Student" isHorizontal="true"><dc:Bounds x="130" y="-110" width="4200" height="110" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Participant_University_di" bpmnElement="Participant_University" isHorizontal="true"><dc:Bounds x="130" y="80" width="4200" height="1380" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Lane_Submission_di" bpmnElement="Lane_Submission" isHorizontal="true"><dc:Bounds x="160" y="80" width="4170" height="220" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Lane_Analysis_di" bpmnElement="Lane_Analysis" isHorizontal="true"><dc:Bounds x="160" y="300" width="4170" height="180" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Lane_DMN_di" bpmnElement="Lane_DMN" isHorizontal="true"><dc:Bounds x="160" y="480" width="4170" height="180" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Lane_Faculty_di" bpmnElement="Lane_Faculty" isHorizontal="true"><dc:Bounds x="160" y="660" width="4170" height="360" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Lane_Board_di" bpmnElement="Lane_Board" isHorizontal="true"><dc:Bounds x="160" y="1020" width="4170" height="220" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Lane_SIS_di" bpmnElement="Lane_SIS" isHorizontal="true"><dc:Bounds x="160" y="1240" width="4170" height="220" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Start_Submitted_di" bpmnElement="Start_Submitted"><dc:Bounds x="202" y="132" width="36" height="36" /><bpmndi:BPMNLabel><dc:Bounds x="172" y="172" width="96" height="27" /></bpmndi:BPMNLabel></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Task_Validate_di" bpmnElement="Task_Validate"><dc:Bounds x="280" y="110" width="100" height="80" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Gw_Valid_di" bpmnElement="Gw_Valid" isMarkerVisible="true"><dc:Bounds x="435" y="125" width="50" height="50" /><bpmndi:BPMNLabel><dc:Bounds x="405" y="179" width="110" height="27" /></bpmndi:BPMNLabel></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Task_InitCase_di" bpmnElement="Task_InitCase"><dc:Bounds x="530" y="110" width="100" height="80" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Task_FetchHistory_di" bpmnElement="Task_FetchHistory"><dc:Bounds x="670" y="110" width="100" height="80" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Call_NotifyReject_di" bpmnElement="Call_NotifyReject"><dc:Bounds x="530" y="212" width="100" height="80" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="End_Rejected_di" bpmnElement="End_Rejected"><dc:Bounds x="702" y="234" width="36" height="36" /><bpmndi:BPMNLabel><dc:Bounds x="672" y="274" width="96" height="27" /></bpmndi:BPMNLabel></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Call_Analysis_di" bpmnElement="Call_Analysis"><dc:Bounds x="810" y="350" width="100" height="80" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Err_Analysis_di" bpmnElement="Err_Analysis"><dc:Bounds x="842" y="412" width="36" height="36" /><bpmndi:BPMNLabel><dc:Bounds x="880" y="442" width="96" height="27" /></bpmndi:BPMNLabel></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Gw_Evidence_di" bpmnElement="Gw_Evidence" isMarkerVisible="true"><dc:Bounds x="985" y="365" width="50" height="50" /><bpmndi:BPMNLabel><dc:Bounds x="955" y="419" width="110" height="27" /></bpmndi:BPMNLabel></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Task_Manual_di" bpmnElement="Task_Manual"><dc:Bounds x="960" y="699" width="100" height="80" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Task_CalcScores_di" bpmnElement="Task_CalcScores"><dc:Bounds x="1080" y="530" width="100" height="80" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Task_AssessRisk_di" bpmnElement="Task_AssessRisk"><dc:Bounds x="1220" y="530" width="100" height="80" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Task_Route_di" bpmnElement="Task_Route"><dc:Bounds x="1360" y="530" width="100" height="80" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Gw_Route_di" bpmnElement="Gw_Route" isMarkerVisible="true"><dc:Bounds x="1515" y="545" width="50" height="50" /><bpmndi:BPMNLabel><dc:Bounds x="1485" y="599" width="110" height="27" /></bpmndi:BPMNLabel></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Sub_Faculty_di" bpmnElement="Sub_Faculty" isExpanded="true"><dc:Bounds x="1640" y="690" width="660" height="310" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Sub_Start_di" bpmnElement="Sub_Start"><dc:Bounds x="1672" y="742" width="36" height="36" /><bpmndi:BPMNLabel><dc:Bounds x="1642" y="782" width="96" height="27" /></bpmndi:BPMNLabel></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Task_FacultyReview_di" bpmnElement="Task_FacultyReview"><dc:Bounds x="1750" y="720" width="100" height="80" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Timer_Reminder_di" bpmnElement="Timer_Reminder"><dc:Bounds x="1762" y="782" width="36" height="36" /><bpmndi:BPMNLabel><dc:Bounds x="1800" y="812" width="96" height="27" /></bpmndi:BPMNLabel></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Timer_AutoEscalate_di" bpmnElement="Timer_AutoEscalate"><dc:Bounds x="1812" y="782" width="36" height="36" /><bpmndi:BPMNLabel><dc:Bounds x="1672" y="822" width="110" height="27" /></bpmndi:BPMNLabel></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Task_AutoEscalate_di" bpmnElement="Task_AutoEscalate"><dc:Bounds x="1670" y="880" width="100" height="80" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNEdge id="F_AutoEscalate_di" bpmnElement="F_AutoEscalate"><di:waypoint x="1830" y="818" /><di:waypoint x="1830" y="860" /><di:waypoint x="1720" y="860" /><di:waypoint x="1720" y="880" /></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="F_AutoEscalated_di" bpmnElement="F_AutoEscalated"><di:waypoint x="1720" y="960" /><di:waypoint x="1720" y="996" /><di:waypoint x="2292" y="996" /><di:waypoint x="2292" y="760" /><di:waypoint x="2258" y="760" /></bpmndi:BPMNEdge>
+      <bpmndi:BPMNShape id="Task_Remind_di" bpmnElement="Task_Remind"><dc:Bounds x="1850" y="910" width="100" height="80" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Sub_ReminderEnd_di" bpmnElement="Sub_ReminderEnd"><dc:Bounds x="2012" y="932" width="36" height="36" /><bpmndi:BPMNLabel><dc:Bounds x="1982" y="972" width="96" height="27" /></bpmndi:BPMNLabel></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Gw_FacDecision_di" bpmnElement="Gw_FacDecision" isMarkerVisible="true"><dc:Bounds x="1915" y="735" width="50" height="50" /><bpmndi:BPMNLabel><dc:Bounds x="1885" y="789" width="110" height="27" /></bpmndi:BPMNLabel></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Task_Clarify_di" bpmnElement="Task_Clarify"><dc:Bounds x="2030" y="820" width="100" height="80" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Timer_ClarifyDeadline_di" bpmnElement="Timer_ClarifyDeadline"><dc:Bounds x="2082" y="882" width="36" height="36" /><bpmndi:BPMNLabel><dc:Bounds x="2120" y="912" width="96" height="27" /></bpmndi:BPMNLabel></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Task_NoResponse_di" bpmnElement="Task_NoResponse"><dc:Bounds x="2160" y="910" width="100" height="80" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Sub_End_di" bpmnElement="Sub_End"><dc:Bounds x="2222" y="742" width="36" height="36" /><bpmndi:BPMNLabel><dc:Bounds x="2192" y="782" width="96" height="27" /></bpmndi:BPMNLabel></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Task_Escalation_di" bpmnElement="Task_Escalation"><dc:Bounds x="2350" y="530" width="100" height="80" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Gw_Escalate_di" bpmnElement="Gw_Escalate" isMarkerVisible="true"><dc:Bounds x="2505" y="545" width="50" height="50" /><bpmndi:BPMNLabel><dc:Bounds x="2475" y="599" width="110" height="27" /></bpmndi:BPMNLabel></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Task_ReviewItem_di" bpmnElement="Task_ReviewItem"><dc:Bounds x="2600" y="1068" width="100" height="80" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Task_BoardDecision_di" bpmnElement="Task_BoardDecision"><dc:Bounds x="2740" y="1068" width="100" height="80" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Timer_SLA_di" bpmnElement="Timer_SLA"><dc:Bounds x="2772" y="1130" width="36" height="36" /><bpmndi:BPMNLabel><dc:Bounds x="2810" y="1160" width="96" height="27" /></bpmndi:BPMNLabel></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Task_NotifyDean_di" bpmnElement="Task_NotifyDean"><dc:Bounds x="2940" y="1156" width="100" height="80" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="End_DeanWarned_di" bpmnElement="End_DeanWarned"><dc:Bounds x="3102" y="1178" width="36" height="36" /><bpmndi:BPMNLabel><dc:Bounds x="3072" y="1218" width="96" height="27" /></bpmndi:BPMNLabel></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Task_RecordOutcome_di" bpmnElement="Task_RecordOutcome"><dc:Bounds x="2910" y="1277" width="100" height="80" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Task_SisRest_di" bpmnElement="Task_SisRest"><dc:Bounds x="3050" y="1277" width="100" height="80" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Err_Sis_di" bpmnElement="Err_Sis"><dc:Bounds x="3082" y="1339" width="36" height="36" /><bpmndi:BPMNLabel><dc:Bounds x="3120" y="1369" width="96" height="27" /></bpmndi:BPMNLabel></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Task_LogSisFailure_di" bpmnElement="Task_LogSisFailure"><dc:Bounds x="3190" y="1376" width="100" height="80" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Call_NotifyStudent_di" bpmnElement="Call_NotifyStudent"><dc:Bounds x="3190" y="1277" width="100" height="80" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Task_AppealElig_di" bpmnElement="Task_AppealElig"><dc:Bounds x="3330" y="530" width="100" height="80" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Gw_Appeal_di" bpmnElement="Gw_Appeal" isMarkerVisible="true"><dc:Bounds x="3485" y="545" width="50" height="50" /><bpmndi:BPMNLabel><dc:Bounds x="3455" y="599" width="110" height="27" /></bpmndi:BPMNLabel></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="End_Closed_di" bpmnElement="End_Closed"><dc:Bounds x="3622" y="552" width="36" height="36" /><bpmndi:BPMNLabel><dc:Bounds x="3592" y="592" width="96" height="27" /></bpmndi:BPMNLabel></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Gw_AppealWait_di" bpmnElement="Gw_AppealWait"><dc:Bounds x="3615" y="1292" width="50" height="50" /><bpmndi:BPMNLabel><dc:Bounds x="3585" y="1346" width="110" height="27" /></bpmndi:BPMNLabel></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Catch_Appeal_di" bpmnElement="Catch_Appeal"><dc:Bounds x="3742" y="1299" width="36" height="36" /><bpmndi:BPMNLabel><dc:Bounds x="3712" y="1339" width="96" height="27" /></bpmndi:BPMNLabel></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Catch_AppealTimeout_di" bpmnElement="Catch_AppealTimeout"><dc:Bounds x="3742" y="1398" width="36" height="36" /><bpmndi:BPMNLabel><dc:Bounds x="3712" y="1438" width="96" height="27" /></bpmndi:BPMNLabel></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="End_NoAppeal_di" bpmnElement="End_NoAppeal"><dc:Bounds x="3882" y="1398" width="36" height="36" /><bpmndi:BPMNLabel><dc:Bounds x="3852" y="1438" width="96" height="27" /></bpmndi:BPMNLabel></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Task_AppealReview_di" bpmnElement="Task_AppealReview"><dc:Bounds x="3850" y="1068" width="100" height="80" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Task_RecordAppeal_di" bpmnElement="Task_RecordAppeal"><dc:Bounds x="3990" y="1277" width="100" height="80" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="End_AppealDecided_di" bpmnElement="End_AppealDecided"><dc:Bounds x="4162" y="1299" width="36" height="36" /><bpmndi:BPMNLabel><dc:Bounds x="4132" y="1339" width="96" height="27" /></bpmndi:BPMNLabel></bpmndi:BPMNShape>
+      <bpmndi:BPMNEdge id="F_Start_di" bpmnElement="F_Start"><di:waypoint x="238" y="150" /><di:waypoint x="280" y="150" /></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="F_Valid_di" bpmnElement="F_Valid"><di:waypoint x="380" y="150" /><di:waypoint x="435" y="150" /></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="F_Accept_di" bpmnElement="F_Accept"><di:waypoint x="485" y="150" /><di:waypoint x="530" y="150" /><bpmndi:BPMNLabel><dc:Bounds x="514" y="132" width="80" height="14" /></bpmndi:BPMNLabel></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="F_Reject_di" bpmnElement="F_Reject"><di:waypoint x="460" y="175" /><di:waypoint x="460" y="252" /><di:waypoint x="530" y="252" /><bpmndi:BPMNLabel><dc:Bounds x="466" y="196" width="80" height="14" /></bpmndi:BPMNLabel></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="F_RejectEnd_di" bpmnElement="F_RejectEnd"><di:waypoint x="630" y="252" /><di:waypoint x="702" y="252" /></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="F_Init_di" bpmnElement="F_Init"><di:waypoint x="630" y="150" /><di:waypoint x="670" y="150" /></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="F_History_di" bpmnElement="F_History"><di:waypoint x="770" y="150" /><di:waypoint x="780" y="150" /><di:waypoint x="780" y="390" /><di:waypoint x="810" y="390" /></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="F_Analysed_di" bpmnElement="F_Analysed"><di:waypoint x="910" y="390" /><di:waypoint x="985" y="390" /></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="F_EvidenceOk_di" bpmnElement="F_EvidenceOk"><di:waypoint x="1010" y="415" /><di:waypoint x="1010" y="570" /><di:waypoint x="1080" y="570" /><bpmndi:BPMNLabel><dc:Bounds x="1016" y="474" width="80" height="14" /></bpmndi:BPMNLabel></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="F_EvidenceMissing_di" bpmnElement="F_EvidenceMissing"><di:waypoint x="1010" y="365" /><di:waypoint x="1010" y="340" /><di:waypoint x="1010" y="340" /><di:waypoint x="1010" y="699" /><bpmndi:BPMNLabel><dc:Bounds x="1016" y="334" width="80" height="14" /></bpmndi:BPMNLabel></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="F_AnalysisDown_di" bpmnElement="F_AnalysisDown"><di:waypoint x="860" y="448" /><di:waypoint x="860" y="739" /><di:waypoint x="960" y="739" /></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="F_ManualDone_di" bpmnElement="F_ManualDone"><di:waypoint x="1060" y="739" /><di:waypoint x="1270" y="739" /><di:waypoint x="1270" y="610" /></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="F_Scores_di" bpmnElement="F_Scores"><di:waypoint x="1180" y="570" /><di:waypoint x="1220" y="570" /></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="F_Risk_di" bpmnElement="F_Risk"><di:waypoint x="1320" y="570" /><di:waypoint x="1360" y="570" /></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="F_RouteGw_di" bpmnElement="F_RouteGw"><di:waypoint x="1460" y="570" /><di:waypoint x="1515" y="570" /></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="F_RouteFaculty_di" bpmnElement="F_RouteFaculty"><di:waypoint x="1540" y="595" /><di:waypoint x="1540" y="850" /><di:waypoint x="1640" y="850" /><bpmndi:BPMNLabel><dc:Bounds x="1546" y="704" width="80" height="14" /></bpmndi:BPMNLabel></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="F_RouteBoard_di" bpmnElement="F_RouteBoard"><di:waypoint x="1565" y="570" /><di:waypoint x="1600" y="570" /><di:waypoint x="1600" y="1108" /><di:waypoint x="2600" y="1108" /><bpmndi:BPMNLabel><dc:Bounds x="1588" y="552" width="80" height="14" /></bpmndi:BPMNLabel></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="F_RouteAuto_di" bpmnElement="F_RouteAuto"><di:waypoint x="1540" y="545" /><di:waypoint x="1540" y="500" /><di:waypoint x="2880" y="500" /><di:waypoint x="2880" y="1317" /><di:waypoint x="2910" y="1317" /><bpmndi:BPMNLabel><dc:Bounds x="1546" y="504" width="80" height="14" /></bpmndi:BPMNLabel></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="F_SubStart_di" bpmnElement="F_SubStart"><di:waypoint x="1708" y="760" /><di:waypoint x="1750" y="760" /></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="F_ToDecision_di" bpmnElement="F_ToDecision"><di:waypoint x="1850" y="760" /><di:waypoint x="1915" y="760" /></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="F_Clarify_di" bpmnElement="F_Clarify"><di:waypoint x="1940" y="785" /><di:waypoint x="1940" y="860" /><di:waypoint x="2030" y="860" /><bpmndi:BPMNLabel><dc:Bounds x="1946" y="804" width="80" height="14" /></bpmndi:BPMNLabel></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="F_Decided_di" bpmnElement="F_Decided"><di:waypoint x="1965" y="760" /><di:waypoint x="2222" y="760" /><bpmndi:BPMNLabel><dc:Bounds x="2100" y="742" width="80" height="14" /></bpmndi:BPMNLabel></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="F_Clarified_di" bpmnElement="F_Clarified"><di:waypoint x="2080" y="820" /><di:waypoint x="2080" y="705" /><di:waypoint x="1800" y="705" /><di:waypoint x="1800" y="720" /></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="F_Remind_di" bpmnElement="F_Remind"><di:waypoint x="1780" y="818" /><di:waypoint x="1780" y="950" /><di:waypoint x="1850" y="950" /></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="F_RemindEnd_di" bpmnElement="F_RemindEnd"><di:waypoint x="1950" y="950" /><di:waypoint x="2012" y="950" /></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="F_ClarifyTimeout_di" bpmnElement="F_ClarifyTimeout"><di:waypoint x="2100" y="918" /><di:waypoint x="2100" y="950" /><di:waypoint x="2160" y="950" /></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="F_NoResponseBack_di" bpmnElement="F_NoResponseBack"><di:waypoint x="2260" y="950" /><di:waypoint x="2280" y="950" /><di:waypoint x="2280" y="705" /><di:waypoint x="1820" y="705" /><di:waypoint x="1820" y="720" /></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="F_SubDone_di" bpmnElement="F_SubDone"><di:waypoint x="2300" y="850" /><di:waypoint x="2400" y="850" /><di:waypoint x="2400" y="610" /></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="F_EscGw_di" bpmnElement="F_EscGw"><di:waypoint x="2450" y="570" /><di:waypoint x="2505" y="570" /></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="F_ToOfficer_di" bpmnElement="F_ToOfficer"><di:waypoint x="2555" y="570" /><di:waypoint x="2575" y="570" /><di:waypoint x="2575" y="1108" /><di:waypoint x="2600" y="1108" /><bpmndi:BPMNLabel><dc:Bounds x="2571" y="552" width="80" height="14" /></bpmndi:BPMNLabel></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="F_NoEscalation_di" bpmnElement="F_NoEscalation"><di:waypoint x="2530" y="545" /><di:waypoint x="2530" y="515" /><di:waypoint x="2900" y="515" /><di:waypoint x="2900" y="1302" /><di:waypoint x="2910" y="1302" /><bpmndi:BPMNLabel><dc:Bounds x="2536" y="512" width="80" height="14" /></bpmndi:BPMNLabel></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="F_Items_di" bpmnElement="F_Items"><di:waypoint x="2700" y="1108" /><di:waypoint x="2740" y="1108" /></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="F_BoardDone_di" bpmnElement="F_BoardDone"><di:waypoint x="2840" y="1108" /><di:waypoint x="2870" y="1108" /><di:waypoint x="2870" y="1332" /><di:waypoint x="2910" y="1332" /></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="F_SLA_di" bpmnElement="F_SLA"><di:waypoint x="2790" y="1166" /><di:waypoint x="2790" y="1196" /><di:waypoint x="2940" y="1196" /></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="F_DeanEnd_di" bpmnElement="F_DeanEnd"><di:waypoint x="3040" y="1196" /><di:waypoint x="3102" y="1196" /></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="F_Recorded_di" bpmnElement="F_Recorded"><di:waypoint x="3010" y="1317" /><di:waypoint x="3050" y="1317" /></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="F_SisOk_di" bpmnElement="F_SisOk"><di:waypoint x="3150" y="1317" /><di:waypoint x="3190" y="1317" /></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="F_SisFail_di" bpmnElement="F_SisFail"><di:waypoint x="3100" y="1375" /><di:waypoint x="3100" y="1416" /><di:waypoint x="3190" y="1416" /></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="F_SisFailCont_di" bpmnElement="F_SisFailCont"><di:waypoint x="3240" y="1376" /><di:waypoint x="3240" y="1252" /><di:waypoint x="3240" y="1252" /><di:waypoint x="3240" y="1277" /></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="F_Notified_di" bpmnElement="F_Notified"><di:waypoint x="3290" y="1317" /><di:waypoint x="3320" y="1317" /><di:waypoint x="3320" y="650" /><di:waypoint x="3380" y="650" /><di:waypoint x="3380" y="610" /></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="F_AppealGw_di" bpmnElement="F_AppealGw"><di:waypoint x="3430" y="570" /><di:waypoint x="3485" y="570" /></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="F_NoAppeal_di" bpmnElement="F_NoAppeal"><di:waypoint x="3535" y="570" /><di:waypoint x="3622" y="570" /><bpmndi:BPMNLabel><dc:Bounds x="3584" y="552" width="80" height="14" /></bpmndi:BPMNLabel></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="F_CanAppeal_di" bpmnElement="F_CanAppeal"><di:waypoint x="3510" y="595" /><di:waypoint x="3510" y="1317" /><di:waypoint x="3615" y="1317" /><bpmndi:BPMNLabel><dc:Bounds x="3516" y="938" width="80" height="14" /></bpmndi:BPMNLabel></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="F_WaitMsg_di" bpmnElement="F_WaitMsg"><di:waypoint x="3665" y="1317" /><di:waypoint x="3742" y="1317" /></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="F_WaitTimer_di" bpmnElement="F_WaitTimer"><di:waypoint x="3640" y="1342" /><di:waypoint x="3640" y="1416" /><di:waypoint x="3742" y="1416" /></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="F_TimeoutEnd_di" bpmnElement="F_TimeoutEnd"><di:waypoint x="3778" y="1416" /><di:waypoint x="3882" y="1416" /></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="F_Appealed_di" bpmnElement="F_Appealed"><di:waypoint x="3778" y="1317" /><di:waypoint x="3820" y="1317" /><di:waypoint x="3820" y="1108" /><di:waypoint x="3850" y="1108" /></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="F_AppealReviewed_di" bpmnElement="F_AppealReviewed"><di:waypoint x="3950" y="1108" /><di:waypoint x="3980" y="1108" /><di:waypoint x="3980" y="1317" /><di:waypoint x="3990" y="1317" /></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="F_AppealEnd_di" bpmnElement="F_AppealEnd"><di:waypoint x="4090" y="1317" /><di:waypoint x="4162" y="1317" /></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="MF_Submit_di" bpmnElement="MF_Submit"><di:waypoint x="220" y="0" /><di:waypoint x="220" y="132" /><bpmndi:BPMNLabel><dc:Bounds x="226" y="66" width="110" height="27" /></bpmndi:BPMNLabel></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="MF_Rejected_di" bpmnElement="MF_Rejected"><di:waypoint x="560" y="212" /><di:waypoint x="560" y="0" /><bpmndi:BPMNLabel><dc:Bounds x="566" y="106" width="110" height="27" /></bpmndi:BPMNLabel></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="MF_Clarify_di" bpmnElement="MF_Clarify"><di:waypoint x="2100" y="820" /><di:waypoint x="2100" y="0" /><bpmndi:BPMNLabel><dc:Bounds x="2106" y="20" width="110" height="27" /></bpmndi:BPMNLabel></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="MF_Outcome_di" bpmnElement="MF_Outcome"><di:waypoint x="3240" y="1277" /><di:waypoint x="3240" y="0" /><bpmndi:BPMNLabel><dc:Bounds x="3246" y="638" width="110" height="27" /></bpmndi:BPMNLabel></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="MF_Appeal_di" bpmnElement="MF_Appeal"><di:waypoint x="3760" y="0" /><di:waypoint x="3760" y="1299" /><bpmndi:BPMNLabel><dc:Bounds x="3766" y="20" width="110" height="27" /></bpmndi:BPMNLabel></bpmndi:BPMNEdge>
+    </bpmndi:BPMNPlane>
+  </bpmndi:BPMNDiagram>
+</bpmn:definitions>

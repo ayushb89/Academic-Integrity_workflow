@@ -1,0 +1,47 @@
+{
+  "executionPlatform": "Camunda Cloud",
+  "executionPlatformVersion": "8.8.0",
+  "exporter": {
+    "name": "Camunda Modeler",
+    "version": "5.49.0"
+  },
+  "schemaVersion": 16,
+  "id": "evidence-item-form",
+  "type": "default",
+  "components": [
+    {
+      "type": "text",
+      "id": "C_12",
+      "text": "### Evidence item\n{{evidenceItem}}"
+    },
+    {
+      "type": "radio",
+      "id": "C_13",
+      "label": "Finding",
+      "key": "itemFinding",
+      "values": [
+        {
+          "label": "Confirmed: copied without attribution",
+          "value": "CONFIRMED"
+        },
+        {
+          "label": "Not confirmed: acceptable use",
+          "value": "NOT_CONFIRMED"
+        },
+        {
+          "label": "Unclear",
+          "value": "UNCLEAR"
+        }
+      ],
+      "validate": {
+        "required": true
+      }
+    },
+    {
+      "type": "textarea",
+      "id": "C_14",
+      "label": "Note",
+      "key": "itemNote"
+    }
+  ]
+}

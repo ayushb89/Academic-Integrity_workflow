@@ -1,0 +1,72 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<bpmn:definitions xmlns:bpmn="http://www.omg.org/spec/BPMN/20100524/MODEL" xmlns:bpmndi="http://www.omg.org/spec/BPMN/20100524/DI"
+                  xmlns:dc="http://www.omg.org/spec/DD/20100524/DC" xmlns:di="http://www.omg.org/spec/DD/20100524/DI"
+                  xmlns:zeebe="http://camunda.org/schema/zeebe/1.0" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+                  xmlns:modeler="http://camunda.org/schema/modeler/1.0" id="Definitions_AnalysisChild" targetNamespace="http://bpmn.io/schema/bpmn"
+                  exporter="Camunda Modeler" exporterVersion="5.49.0" modeler:executionPlatform="Camunda Cloud" modeler:executionPlatformVersion="8.8.0">
+  <bpmn:process id="analysis_child" name="Analysis Child Process" isExecutable="true">
+    <bpmn:startEvent id="A_Start" name="Analysis requested">
+      <bpmn:outgoing>AF_0</bpmn:outgoing>
+    </bpmn:startEvent>
+    <bpmn:serviceTask id="A_Parse" name="Extract &amp; Parse Text">
+      <bpmn:extensionElements><zeebe:taskDefinition type="desk-parse-text" retries="3" /></bpmn:extensionElements>
+      <bpmn:incoming>AF_0</bpmn:incoming>
+      <bpmn:outgoing>AF_1</bpmn:outgoing>
+    </bpmn:serviceTask>
+    <bpmn:parallelGateway id="A_Split" name="">
+      <bpmn:incoming>AF_1</bpmn:incoming>
+      <bpmn:outgoing>AF_2</bpmn:outgoing>
+      <bpmn:outgoing>AF_3</bpmn:outgoing>
+    </bpmn:parallelGateway>
+    <bpmn:serviceTask id="A_Compare" name="Compare with Source">
+      <bpmn:extensionElements><zeebe:taskDefinition type="desk-calculate-similarity" retries="3" /></bpmn:extensionElements>
+      <bpmn:incoming>AF_2</bpmn:incoming>
+      <bpmn:outgoing>AF_4</bpmn:outgoing>
+      <bpmn:multiInstanceLoopCharacteristics><bpmn:extensionElements><zeebe:loopCharacteristics inputCollection="=sourceIds" inputElement="sourceId" outputCollection="sourceResults" outputElement="=sourceResult" /></bpmn:extensionElements></bpmn:multiInstanceLoopCharacteristics>
+    </bpmn:serviceTask>
+    <bpmn:serviceTask id="A_AI" name="AI-Writing Heuristics">
+      <bpmn:extensionElements><zeebe:taskDefinition type="desk-run-ai-detection" retries="3" /></bpmn:extensionElements>
+      <bpmn:incoming>AF_3</bpmn:incoming>
+      <bpmn:outgoing>AF_5</bpmn:outgoing>
+    </bpmn:serviceTask>
+    <bpmn:parallelGateway id="A_Join" name="">
+      <bpmn:incoming>AF_4</bpmn:incoming>
+      <bpmn:incoming>AF_5</bpmn:incoming>
+      <bpmn:outgoing>AF_6</bpmn:outgoing>
+    </bpmn:parallelGateway>
+    <bpmn:serviceTask id="A_Verify" name="Verify &amp; Aggregate Evidence">
+      <bpmn:extensionElements><zeebe:taskDefinition type="desk-verify-evidence" retries="3" /></bpmn:extensionElements>
+      <bpmn:incoming>AF_6</bpmn:incoming>
+      <bpmn:outgoing>AF_7</bpmn:outgoing>
+    </bpmn:serviceTask>
+    <bpmn:endEvent id="A_End" name="Evidence ready">
+      <bpmn:incoming>AF_7</bpmn:incoming>
+    </bpmn:endEvent>
+    <bpmn:sequenceFlow id="AF_0" sourceRef="A_Start" targetRef="A_Parse" />
+    <bpmn:sequenceFlow id="AF_1" sourceRef="A_Parse" targetRef="A_Split" />
+    <bpmn:sequenceFlow id="AF_2" sourceRef="A_Split" targetRef="A_Compare" />
+    <bpmn:sequenceFlow id="AF_3" sourceRef="A_Split" targetRef="A_AI" />
+    <bpmn:sequenceFlow id="AF_4" sourceRef="A_Compare" targetRef="A_Join" />
+    <bpmn:sequenceFlow id="AF_5" sourceRef="A_AI" targetRef="A_Join" />
+    <bpmn:sequenceFlow id="AF_6" sourceRef="A_Join" targetRef="A_Verify" />
+    <bpmn:sequenceFlow id="AF_7" sourceRef="A_Verify" targetRef="A_End" />
+  </bpmn:process>
+  <bpmndi:BPMNDiagram id="Diagram_Analysis"><bpmndi:BPMNPlane id="Plane_Analysis" bpmnElement="analysis_child">
+      <bpmndi:BPMNShape id="A_Start_di" bpmnElement="A_Start"><dc:Bounds x="162" y="182" width="36" height="36" /><bpmndi:BPMNLabel><dc:Bounds x="132" y="222" width="96" height="27" /></bpmndi:BPMNLabel></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="A_Parse_di" bpmnElement="A_Parse"><dc:Bounds x="250" y="160" width="100" height="80" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="A_Split_di" bpmnElement="A_Split"><dc:Bounds x="405" y="175" width="50" height="50" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="A_Compare_di" bpmnElement="A_Compare"><dc:Bounds x="510" y="70" width="100" height="80" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="A_AI_di" bpmnElement="A_AI"><dc:Bounds x="510" y="250" width="100" height="80" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="A_Join_di" bpmnElement="A_Join"><dc:Bounds x="665" y="175" width="50" height="50" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="A_Verify_di" bpmnElement="A_Verify"><dc:Bounds x="760" y="160" width="100" height="80" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="A_End_di" bpmnElement="A_End"><dc:Bounds x="922" y="182" width="36" height="36" /><bpmndi:BPMNLabel><dc:Bounds x="892" y="222" width="96" height="27" /></bpmndi:BPMNLabel></bpmndi:BPMNShape>
+      <bpmndi:BPMNEdge id="AF_0_di" bpmnElement="AF_0"><di:waypoint x="198" y="200" /><di:waypoint x="250" y="200" /></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="AF_1_di" bpmnElement="AF_1"><di:waypoint x="350" y="200" /><di:waypoint x="405" y="200" /></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="AF_2_di" bpmnElement="AF_2"><di:waypoint x="430" y="175" /><di:waypoint x="430" y="110" /><di:waypoint x="510" y="110" /></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="AF_3_di" bpmnElement="AF_3"><di:waypoint x="430" y="225" /><di:waypoint x="430" y="290" /><di:waypoint x="510" y="290" /></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="AF_4_di" bpmnElement="AF_4"><di:waypoint x="610" y="110" /><di:waypoint x="690" y="110" /><di:waypoint x="690" y="175" /></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="AF_5_di" bpmnElement="AF_5"><di:waypoint x="610" y="290" /><di:waypoint x="690" y="290" /><di:waypoint x="690" y="225" /></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="AF_6_di" bpmnElement="AF_6"><di:waypoint x="715" y="200" /><di:waypoint x="760" y="200" /></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="AF_7_di" bpmnElement="AF_7"><di:waypoint x="860" y="200" /><di:waypoint x="922" y="200" /></bpmndi:BPMNEdge>
+  </bpmndi:BPMNPlane></bpmndi:BPMNDiagram>
+</bpmn:definitions>

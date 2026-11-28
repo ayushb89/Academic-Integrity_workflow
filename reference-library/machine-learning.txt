@@ -1,0 +1,1 @@
+Machine learning is a branch of artificial intelligence that focuses on building systems that learn from data and improve their performance over time without being explicitly programmed for every task.

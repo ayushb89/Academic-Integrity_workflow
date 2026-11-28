@@ -1,0 +1,63 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<definitions xmlns="https://www.omg.org/spec/DMN/20191111/MODEL/"
+             xmlns:dmndi="https://www.omg.org/spec/DMN/20191111/DMNDI/"
+             xmlns:dc="http://www.omg.org/spec/DMN/20180521/DC/"
+             xmlns:modeler="http://camunda.org/schema/modeler/1.0"
+             id="Definitions_Validity" name="Submission Validity" namespace="http://camunda.org/schema/1.0/dmn"
+             modeler:executionPlatform="Camunda Cloud" modeler:executionPlatformVersion="8.8.0">
+  <!-- First gate of the main process. The upload API already rejects unreadable files; this table holds the academic policy. -->
+  <decision id="check_submission_validity" name="Check Submission Validity">
+    <decisionTable id="DT_check_submission_validity" hitPolicy="FIRST">
+      <input id="In_check_submission_validity_0" label="File type">
+        <inputExpression id="IE_check_submission_validity_0" typeRef="string"><text>fileType</text></inputExpression>
+      </input>
+      <input id="In_check_submission_validity_1" label="Word count">
+        <inputExpression id="IE_check_submission_validity_1" typeRef="number"><text>wordCount</text></inputExpression>
+      </input>
+      <input id="In_check_submission_validity_2" label="File size (KB)">
+        <inputExpression id="IE_check_submission_validity_2" typeRef="number"><text>fileSizeKb</text></inputExpression>
+      </input>
+      <output id="Out_check_submission_validity_0" label="Validation status" name="validationStatus" typeRef="string" />
+      <output id="Out_check_submission_validity_1" label="Reason" name="validationReason" typeRef="string" />
+      <rule id="R_check_submission_validity_1">
+        <description>only PDF, Word and text files</description>
+        <inputEntry id="R_check_submission_validity_1_i0"><text>not("pdf","docx","txt")</text></inputEntry>
+        <inputEntry id="R_check_submission_validity_1_i1"><text></text></inputEntry>
+        <inputEntry id="R_check_submission_validity_1_i2"><text></text></inputEntry>
+        <outputEntry id="R_check_submission_validity_1_o0"><text>"REJECT"</text></outputEntry>
+        <outputEntry id="R_check_submission_validity_1_o1"><text>"Unsupported file type"</text></outputEntry>
+      </rule>
+      <rule id="R_check_submission_validity_2">
+        <description>too little text for a meaningful comparison</description>
+        <inputEntry id="R_check_submission_validity_2_i0"><text></text></inputEntry>
+        <inputEntry id="R_check_submission_validity_2_i1"><text>&lt; 30</text></inputEntry>
+        <inputEntry id="R_check_submission_validity_2_i2"><text></text></inputEntry>
+        <outputEntry id="R_check_submission_validity_2_o0"><text>"REJECT"</text></outputEntry>
+        <outputEntry id="R_check_submission_validity_2_o1"><text>"Too short to assess (under 30 words)"</text></outputEntry>
+      </rule>
+      <rule id="R_check_submission_validity_3">
+        <description>size limit</description>
+        <inputEntry id="R_check_submission_validity_3_i0"><text></text></inputEntry>
+        <inputEntry id="R_check_submission_validity_3_i1"><text></text></inputEntry>
+        <inputEntry id="R_check_submission_validity_3_i2"><text>&gt; 10240</text></inputEntry>
+        <outputEntry id="R_check_submission_validity_3_o0"><text>"REJECT"</text></outputEntry>
+        <outputEntry id="R_check_submission_validity_3_o1"><text>"File larger than 10 MB"</text></outputEntry>
+      </rule>
+      <rule id="R_check_submission_validity_4">
+        <description>everything else</description>
+        <inputEntry id="R_check_submission_validity_4_i0"><text></text></inputEntry>
+        <inputEntry id="R_check_submission_validity_4_i1"><text></text></inputEntry>
+        <inputEntry id="R_check_submission_validity_4_i2"><text></text></inputEntry>
+        <outputEntry id="R_check_submission_validity_4_o0"><text>"ACCEPT"</text></outputEntry>
+        <outputEntry id="R_check_submission_validity_4_o1"><text>"Submission accepted"</text></outputEntry>
+      </rule>
+    </decisionTable>
+  </decision>
+  <dmndi:DMNDI>
+    <dmndi:DMNDiagram>
+      <dmndi:DMNShape dmnElementRef="check_submission_validity">
+        <dc:Bounds height="80" width="180" x="160" y="100" />
+      </dmndi:DMNShape>
+    </dmndi:DMNDiagram>
+  </dmndi:DMNDI>
+</definitions>

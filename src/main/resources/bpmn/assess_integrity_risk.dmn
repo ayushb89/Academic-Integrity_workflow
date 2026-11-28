@@ -1,0 +1,161 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<definitions xmlns="https://www.omg.org/spec/DMN/20191111/MODEL/"
+             xmlns:dmndi="https://www.omg.org/spec/DMN/20191111/DMNDI/"
+             xmlns:dc="http://www.omg.org/spec/DMN/20180521/DC/"
+             xmlns:modeler="http://camunda.org/schema/modeler/1.0"
+             id="Definitions_IntegrityDMN"
+             name="Integrity Risk Assessment"
+             namespace="http://camunda.org/schema/1.0/dmn"
+             modeler:executionPlatform="Camunda Cloud"
+             modeler:executionPlatformVersion="8.8.0">
+
+  <!-- Review PRIORITY, not a verdict: every flagged case is decided by a human. -->
+  <decision id="assess_integrity_risk" name="Assess Integrity Risk">
+    <decisionTable id="DecisionTable_Risk" hitPolicy="FIRST">
+
+      <input id="Input_Evidence" label="Evidence complete">
+        <inputExpression id="Input_Evidence_expr" typeRef="boolean"><text>evidenceComplete</text></inputExpression>
+      </input>
+      <input id="Input_Similarity" label="Similarity Score (%)">
+        <inputExpression id="Input_Similarity_expr" typeRef="number"><text>similarityScore</text></inputExpression>
+      </input>
+      <input id="Input_Paraphrase" label="Paraphrase Score (%)">
+        <inputExpression id="Input_Paraphrase_expr" typeRef="number"><text>paraphraseScore</text></inputExpression>
+      </input>
+      <input id="Input_AIHeuristic" label="AI Heuristic Score">
+        <inputExpression id="Input_AIHeuristic_expr" typeRef="number"><text>aiHeuristicScore</text></inputExpression>
+      </input>
+      <input id="Input_Citations" label="Citation issues">
+        <inputExpression id="Input_Citations_expr" typeRef="number"><text>citationIssueCount</text></inputExpression>
+      </input>
+      <input id="Input_Prior" label="Prior Offences">
+        <inputExpression id="Input_Prior_expr" typeRef="number"><text>priorOffences</text></inputExpression>
+      </input>
+
+      <output id="Output_RiskLevel" label="Risk Level" name="riskLevel" typeRef="string" />
+      <output id="Output_ReviewRequired" label="Review Required" name="reviewRequired" typeRef="boolean" />
+
+      <!-- nothing to compare against / too little own text: a human must check -->
+      <rule id="R0">
+        <inputEntry id="R0_0"><text>false</text></inputEntry>
+        <inputEntry id="R0_1"><text></text></inputEntry>
+        <inputEntry id="R0_2"><text></text></inputEntry>
+        <inputEntry id="R0_3"><text></text></inputEntry>
+        <inputEntry id="R0_4"><text></text></inputEntry>
+        <inputEntry id="R0_5"><text></text></inputEntry>
+        <outputEntry id="R0_risk"><text>"UNVERIFIED"</text></outputEntry>
+        <outputEntry id="R0_rev"><text>true</text></outputEntry>
+      </rule>
+      <!-- HIGH: 20% or more copied word-for-word -->
+      <rule id="R1">
+        <inputEntry id="R1_0"><text></text></inputEntry>
+        <inputEntry id="R1_1"><text>&gt;= 20</text></inputEntry>
+        <inputEntry id="R1_2"><text></text></inputEntry>
+        <inputEntry id="R1_3"><text></text></inputEntry>
+        <inputEntry id="R1_4"><text></text></inputEntry>
+        <inputEntry id="R1_5"><text></text></inputEntry>
+        <outputEntry id="R1_risk"><text>"HIGH"</text></outputEntry>
+        <outputEntry id="R1_rev"><text>true</text></outputEntry>
+      </rule>
+      <!-- HIGH: 40% or more reworded copy of a source -->
+      <rule id="R2">
+        <inputEntry id="R2_0"><text></text></inputEntry>
+        <inputEntry id="R2_1"><text></text></inputEntry>
+        <inputEntry id="R2_2"><text>&gt;= 40</text></inputEntry>
+        <inputEntry id="R2_3"><text></text></inputEntry>
+        <inputEntry id="R2_4"><text></text></inputEntry>
+        <inputEntry id="R2_5"><text></text></inputEntry>
+        <outputEntry id="R2_risk"><text>"HIGH"</text></outputEntry>
+        <outputEntry id="R2_rev"><text>true</text></outputEntry>
+      </rule>
+      <!-- HIGH: AI heuristic 20 or more (weak signal; board reviews, never automatic proof) -->
+      <!-- HIGH: repeat offender (2 or more) -->
+      <rule id="R4">
+        <inputEntry id="R4_0"><text></text></inputEntry>
+        <inputEntry id="R4_1"><text></text></inputEntry>
+        <inputEntry id="R4_2"><text></text></inputEntry>
+        <inputEntry id="R4_3"><text></text></inputEntry>
+        <inputEntry id="R4_4"><text></text></inputEntry>
+        <inputEntry id="R4_5"><text>&gt;= 2</text></inputEntry>
+        <outputEntry id="R4_risk"><text>"HIGH"</text></outputEntry>
+        <outputEntry id="R4_rev"><text>true</text></outputEntry>
+      </rule>
+      <!-- MEDIUM: similarity 5-19 -->
+      <rule id="R5">
+        <inputEntry id="R5_0"><text></text></inputEntry>
+        <inputEntry id="R5_1"><text>[8..19]</text></inputEntry>
+        <inputEntry id="R5_2"><text></text></inputEntry>
+        <inputEntry id="R5_3"><text></text></inputEntry>
+        <inputEntry id="R5_4"><text></text></inputEntry>
+        <inputEntry id="R5_5"><text></text></inputEntry>
+        <outputEntry id="R5_risk"><text>"MEDIUM"</text></outputEntry>
+        <outputEntry id="R5_rev"><text>true</text></outputEntry>
+      </rule>
+      <!-- MEDIUM: paraphrase 20-39 -->
+      <rule id="R6">
+        <inputEntry id="R6_0"><text></text></inputEntry>
+        <inputEntry id="R6_1"><text></text></inputEntry>
+        <inputEntry id="R6_2"><text>[15..39]</text></inputEntry>
+        <inputEntry id="R6_3"><text></text></inputEntry>
+        <inputEntry id="R6_4"><text></text></inputEntry>
+        <inputEntry id="R6_5"><text></text></inputEntry>
+        <outputEntry id="R6_risk"><text>"MEDIUM"</text></outputEntry>
+        <outputEntry id="R6_rev"><text>true</text></outputEntry>
+      </rule>
+      <!-- MEDIUM: AI heuristic 5-19 -->
+      <rule id="R7">
+        <description>AI-writing heuristic is a weak signal: even a strong one (phrases + uniform sentences) only asks faculty to look; it never makes a case HIGH on its own</description>
+        <inputEntry id="R7_0"><text></text></inputEntry>
+        <inputEntry id="R7_1"><text></text></inputEntry>
+        <inputEntry id="R7_2"><text></text></inputEntry>
+        <inputEntry id="R7_3"><text>&gt;= 50</text></inputEntry>
+        <inputEntry id="R7_4"><text></text></inputEntry>
+        <inputEntry id="R7_5"><text></text></inputEntry>
+        <outputEntry id="R7_risk"><text>"MEDIUM"</text></outputEntry>
+        <outputEntry id="R7_rev"><text>true</text></outputEntry>
+      </rule>
+      <!-- MEDIUM: 3 or more matched passages without a citation -->
+      <rule id="R8">
+        <inputEntry id="R8_0"><text></text></inputEntry>
+        <inputEntry id="R8_1"><text></text></inputEntry>
+        <inputEntry id="R8_2"><text></text></inputEntry>
+        <inputEntry id="R8_3"><text></text></inputEntry>
+        <inputEntry id="R8_4"><text>&gt;= 3</text></inputEntry>
+        <inputEntry id="R8_5"><text></text></inputEntry>
+        <outputEntry id="R8_risk"><text>"MEDIUM"</text></outputEntry>
+        <outputEntry id="R8_rev"><text>true</text></outputEntry>
+      </rule>
+      <!-- MEDIUM: one prior offence -->
+      <rule id="R9">
+        <inputEntry id="R9_0"><text></text></inputEntry>
+        <inputEntry id="R9_1"><text></text></inputEntry>
+        <inputEntry id="R9_2"><text></text></inputEntry>
+        <inputEntry id="R9_3"><text></text></inputEntry>
+        <inputEntry id="R9_4"><text></text></inputEntry>
+        <inputEntry id="R9_5"><text>1</text></inputEntry>
+        <outputEntry id="R9_risk"><text>"MEDIUM"</text></outputEntry>
+        <outputEntry id="R9_rev"><text>true</text></outputEntry>
+      </rule>
+      <!-- LOW: everything else -->
+      <rule id="R10">
+        <inputEntry id="R10_0"><text></text></inputEntry>
+        <inputEntry id="R10_1"><text></text></inputEntry>
+        <inputEntry id="R10_2"><text></text></inputEntry>
+        <inputEntry id="R10_3"><text></text></inputEntry>
+        <inputEntry id="R10_4"><text></text></inputEntry>
+        <inputEntry id="R10_5"><text></text></inputEntry>
+        <outputEntry id="R10_risk"><text>"LOW"</text></outputEntry>
+        <outputEntry id="R10_rev"><text>false</text></outputEntry>
+      </rule>
+
+    </decisionTable>
+  </decision>
+
+  <dmndi:DMNDI>
+    <dmndi:DMNDiagram>
+      <dmndi:DMNShape dmnElementRef="assess_integrity_risk">
+        <dc:Bounds height="80" width="180" x="160" y="100" />
+      </dmndi:DMNShape>
+    </dmndi:DMNDiagram>
+  </dmndi:DMNDI>
+</definitions>

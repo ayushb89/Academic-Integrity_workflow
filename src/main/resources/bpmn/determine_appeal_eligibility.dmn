@@ -1,0 +1,34 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<definitions xmlns="https://www.omg.org/spec/DMN/20191111/MODEL/"
+             xmlns:dmndi="https://www.omg.org/spec/DMN/20191111/DMNDI/"
+             xmlns:dc="http://www.omg.org/spec/DMN/20180521/DC/"
+             xmlns:modeler="http://camunda.org/schema/modeler/1.0"
+             id="Definitions_Appeal" name="Appeal Eligibility" namespace="http://camunda.org/schema/1.0/dmn"
+             modeler:executionPlatform="Camunda Cloud" modeler:executionPlatformVersion="8.8.0">
+  <!-- A student may appeal only a sanction. -->
+  <decision id="determine_appeal_eligibility" name="Determine Appeal Eligibility">
+    <decisionTable id="DT_determine_appeal_eligibility" hitPolicy="FIRST">
+      <input id="In_determine_appeal_eligibility_0" label="Final outcome">
+        <inputExpression id="IE_determine_appeal_eligibility_0" typeRef="string"><text>finalOutcome</text></inputExpression>
+      </input>
+      <output id="Out_determine_appeal_eligibility_0" label="Appeal eligible" name="appealEligible" typeRef="boolean" />
+      <rule id="R_determine_appeal_eligibility_1">
+        <description>sanctions can be appealed</description>
+        <inputEntry id="R_determine_appeal_eligibility_1_i0"><text>"WARNING","PENALTY"</text></inputEntry>
+        <outputEntry id="R_determine_appeal_eligibility_1_o0"><text>true</text></outputEntry>
+      </rule>
+      <rule id="R_determine_appeal_eligibility_2">
+        <description>cleared / no action: nothing to appeal</description>
+        <inputEntry id="R_determine_appeal_eligibility_2_i0"><text></text></inputEntry>
+        <outputEntry id="R_determine_appeal_eligibility_2_o0"><text>false</text></outputEntry>
+      </rule>
+    </decisionTable>
+  </decision>
+  <dmndi:DMNDI>
+    <dmndi:DMNDiagram>
+      <dmndi:DMNShape dmnElementRef="determine_appeal_eligibility">
+        <dc:Bounds height="80" width="180" x="160" y="100" />
+      </dmndi:DMNShape>
+    </dmndi:DMNDiagram>
+  </dmndi:DMNDI>
+</definitions>

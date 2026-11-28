@@ -1,0 +1,13 @@
+/mvnw text eol=lf
+*.cmd text eol=crlf
+
+# Binary files: never convert line endings
+*.pdf binary
+*.png binary
+*.jpg binary
+*.jpeg binary
+*.woff2 binary
+*.woff binary
+*.ico binary
+*.jar binary
+

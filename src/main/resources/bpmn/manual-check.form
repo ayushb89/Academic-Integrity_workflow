@@ -1,0 +1,43 @@
+{
+  "executionPlatform": "Camunda Cloud",
+  "executionPlatformVersion": "8.8.0",
+  "exporter": { "name": "Camunda Modeler", "version": "5.49.0" },
+  "schemaVersion": 16,
+  "id": "manual-check-form",
+  "type": "default",
+  "components": [
+    {
+      "type": "text",
+      "id": "Text_ManualIntro",
+      "text": "### Manual check\nThe automatic scan service was unavailable. Check the submission by hand and enter your estimates (0-100)."
+    },
+    {
+      "label": "Student Name",
+      "type": "textfield",
+      "id": "Field_MC_StudentName",
+      "key": "studentName",
+      "disabled": true
+    },
+    {
+      "label": "Similarity Score (%)",
+      "type": "number",
+      "id": "Field_MC_Similarity",
+      "key": "similarityScore",
+      "validate": { "required": true, "min": 0, "max": 100 }
+    },
+    {
+      "label": "AI Heuristic Score (0-100)",
+      "type": "number",
+      "id": "Field_MC_AiHeuristic",
+      "key": "aiHeuristicScore",
+      "validate": { "required": true, "min": 0, "max": 100 }
+    },
+    {
+      "label": "Reviewer Notes",
+      "type": "textarea",
+      "id": "Field_MC_Notes",
+      "key": "manualCheckNotes",
+      "validate": { "required": true }
+    }
+  ]
+}

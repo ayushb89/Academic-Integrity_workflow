@@ -1,0 +1,50 @@
+{
+  "executionPlatform": "Camunda Cloud",
+  "executionPlatformVersion": "8.8.0",
+  "exporter": {
+    "name": "Camunda Modeler",
+    "version": "5.49.0"
+  },
+  "schemaVersion": 16,
+  "id": "board-decision-form",
+  "type": "default",
+  "components": [
+    {
+      "type": "text",
+      "id": "C_15",
+      "text": "### Disciplinary board decision\nStudent: {{studentName}} (similarity {{similarityScore}}%, paraphrase {{paraphraseScore}}%). Evidence findings: {{itemFindings}}"
+    },
+    {
+      "type": "radio",
+      "id": "C_16",
+      "label": "Decision",
+      "key": "boardDecision",
+      "values": [
+        {
+          "label": "No action",
+          "value": "NO_ACTION"
+        },
+        {
+          "label": "Formal warning",
+          "value": "WARNING"
+        },
+        {
+          "label": "Academic penalty",
+          "value": "PENALTY"
+        }
+      ],
+      "validate": {
+        "required": true
+      }
+    },
+    {
+      "type": "textarea",
+      "id": "C_17",
+      "label": "Reason",
+      "key": "boardReason",
+      "validate": {
+        "required": true
+      }
+    }
+  ]
+}
